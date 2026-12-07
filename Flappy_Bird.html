@@ -87,28 +87,11 @@
       right: 10px;
       display: none;
     }
-
-    /* Invisible input used only to bring up the keyboard for the nickname field (drawn on the canvas) */
-    #nick-input {
-      position: absolute;
-      left: 50%;
-      top: 31%;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      border: 0;
-      padding: 0;
-      font-size: 16px;
-      pointer-events: none;
-      -webkit-user-select: text;
-      user-select: text;
-    }
   </style>
 </head>
 <body>
   <div id="game-container">
     <canvas id="game-canvas" width="288" height="512"></canvas>
-    <input id="nick-input" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Nickname" />
 
     <button id="pause-btn" class="hud-btn" aria-label="Pause Game">
       <svg id="icon-pause" viewBox="0 0 24 24">
@@ -263,8 +246,7 @@
         MUTED: 'flappy_bird_muted_v1',
         LIVES: 'flappy_bird_lives_v1',
         AUTODEATH: 'flappy_bird_autodeath_v2',
-        VOL:   'flappy_bird_volume_v1',
-        PROFILE: 'flappy_bird_profile_v1'
+        VOL:   'flappy_bird_volume_v1'
       };
 
       // Auto death: the bird dies on its own when the score reaches this value (0 = off, shown as '-')
@@ -298,36 +280,9 @@
 
         // Play button & Bottom navigation tabs
         playBtn:     { x: 74,  y: 354, w: 140, h: 42 },
-        tabVisual:   { x: 24,  y: 410, w: 116, h: 40 },
-        tabGame:     { x: 148, y: 410, w: 116, h: 40 },
-        tabAccount:  { x: 24,  y: 456, w: 116, h: 40 },
-        tabRecords:  { x: 148, y: 456, w: 116, h: 40 }
+        tabVisual:   { x: 24,  y: 432, w: 116, h: 40 },
+        tabGame:     { x: 148, y: 432, w: 116, h: 40 }
       };
-
-      // Account / Records full-screen panels (opened from the menu)
-      const ACCOUNT_UI = {
-        panel:       { x: 24,  y: 46,  w: 240, h: 396 },
-        preview:     { x: 104, y: 56,  w: 80,  h: 80 },
-        nickField:   { x: 40,  y: 157, w: 208, h: 28 },
-        avatarPrev:  { x: 34,  y: 206, w: 28,  h: 20 },
-        avatarNext:  { x: 226, y: 206, w: 28,  h: 20 },
-        backBtn:     { x: 74,  y: 456, w: 140, h: 42 }
-      };
-      const ACCOUNT_SWATCH_Y = 254;
-      const ACCOUNT_SWATCH_COLS = 10;
-      const accountSwatchRect = (i) => ({ x: 36 + (i % ACCOUNT_SWATCH_COLS) * 22, y: ACCOUNT_SWATCH_Y + Math.floor(i / ACCOUNT_SWATCH_COLS) * 22, w: 18, h: 18 });
-      const RECORDS_UI = {
-        panel:   { x: 24,  y: 84, w: 240, h: 346 },
-        backBtn: { x: 74,  y: 446, w: 140, h: 42 }
-      };
-      const RECORD_CATS = [
-        { id: 'all',    name: 'ALL',    rect: { x: 24,  y: 52, w: 57, h: 24 }, btn: 'recAll' },
-        { id: 'easy',   name: 'EASY',   rect: { x: 85,  y: 52, w: 57, h: 24 }, btn: 'recEasy' },
-        { id: 'normal', name: 'NORMAL', rect: { x: 146, y: 52, w: 57, h: 24 }, btn: 'recNormal' },
-        { id: 'hard',   name: 'HARD',   rect: { x: 207, y: 52, w: 57, h: 24 }, btn: 'recHard' }
-      ];
-      const RECORD_ROWS = 10;
-      const RECORD_ROW_H = 33;
 
       MENU_UI.subRules  = { x: 24,  y: 126, w: 116, h: 20 };
       MENU_UI.subVolume = { x: 148, y: 126, w: 116, h: 20 };
@@ -2314,8 +2269,6 @@
       // =========================================================================
       let gameState = STATE.MENU;
       let menuTab = 'visual'; // 'visual' | 'game'
-      let menuScreen = null;  // null | 'account' | 'records' (full-screen panels over the menu)
-      let recordsCat = 'all'; // 'all' | 'easy' | 'normal' | 'hard'
       let gameSubTab = 'rules'; // 'rules' | 'volume'
       let timeElapsed = 0;
 
@@ -2349,131 +2302,6 @@
       }
       let bestScore = loadBest();
       let isNewBest = false;
-
-      // -----------------------------------------------------------------------
-      // ACCOUNT (nickname + avatar) & RECORDS (leaderboard)
-      // -----------------------------------------------------------------------
-      // To make RECORDS a real world leaderboard, put your server URL here. The server must:
-      //   GET  URL -> JSON array of { id, nick, skin, bg, mode: 'easy'|'normal'|'hard', score }
-      //   POST URL <- one JSON object of that same shape (keep the best score per id + mode)
-      // While it is empty, records are stored on this device only.
-      const LEADERBOARD_URL = '';
-      const LB_MODES = ['easy', 'normal', 'hard'];
-      const AVATAR_BGS = [
-        '#4EC0CA', '#73BF2E', '#F8D828', '#F89820', '#E8574A', '#F28BB2', '#8A63D2', '#2A2A36',
-        '#FFFFFF', '#B9BEC7', '#5A6270', '#7A3E1D', '#C98B4D', '#FFE08A', '#B7E34B', '#2E8B57',
-        '#136F63', '#00BFA6', '#9BE7F5', '#2F7FC1', '#1D3F8F', '#5B4BDB', '#C77DFF', '#8E2DA0',
-        '#E040A0', '#FF4D6D', '#C1121F', '#FF7A00', '#FFC93C', '#3A2A1F'
-      ];
-      const NICK_MAX = 12;
-      const NICK_DEFAULT = 'PLAYER';
-
-      const TRANSLIT = { 'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya' };
-      // The pixel font has no lowercase/Cyrillic, so nicknames are upper-cased and Cyrillic is transliterated
-      function sanitizeNick(s) {
-        const t = String(s || '').toLowerCase().replace(/[а-яё]/g, (c) => TRANSLIT[c] || '').toUpperCase();
-        return t.replace(/[^A-Z0-9 '!?:.\/\-]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').slice(0, NICK_MAX);
-      }
-
-      const profile = (function () {
-        const p = Storage.getJSON(STORAGE_KEYS.PROFILE, null) || {};
-        return {
-          id: (typeof p.id === 'string' && p.id) ? p.id : (Math.random().toString(36).slice(2) + Date.now().toString(36)),
-          nick: sanitizeNick(p.nick),
-          skin: SKINS.some((s) => s.id === p.skin) ? p.skin : 'classic',
-          bg: (Number.isInteger(p.bg) && p.bg >= 0 && p.bg < AVATAR_BGS.length) ? p.bg : 0
-        };
-      })();
-      let profileDirty = false;
-      function saveProfile() { Storage.set(STORAGE_KEYS.PROFILE, JSON.stringify(profile)); }
-      saveProfile();
-      function getNick() { return profile.nick.trim() || NICK_DEFAULT; }
-
-      function bestForMode(modeId) {
-        const m = MODES.find((x) => x.id === modeId);
-        if (!m) return 0;
-        const v = Storage.getInt(bestKey(m), -1, 0);
-        if (v >= 0) return v;
-        return modeId === 'normal' ? Storage.getInt(STORAGE_KEYS.BEST, 0, 0) : 0;
-      }
-
-      const LB = {
-        remote: [],
-        status: LEADERBOARD_URL ? 'idle' : 'local', // local | idle | loading | ok | error
-        ownEntries() {
-          return LB_MODES.map((mode) => ({ id: profile.id, nick: getNick(), skin: profile.skin, bg: profile.bg, mode, score: bestForMode(mode) }))
-            .filter((e) => e.score > 0);
-        },
-        entries(cat) {
-          let all = this.remote.filter((e) => e.id !== profile.id).concat(this.ownEntries());
-          if (cat !== 'all') all = all.filter((e) => e.mode === cat);
-          all.sort((a, b) => b.score - a.score);
-          return all.slice(0, RECORD_ROWS);
-        },
-        async refresh() {
-          if (!LEADERBOARD_URL) return;
-          this.status = 'loading';
-          try {
-            const r = await fetch(LEADERBOARD_URL, { cache: 'no-store' });
-            if (!r.ok) throw new Error('bad status');
-            const data = await r.json();
-            const best = {};
-            for (const e of (Array.isArray(data) ? data : [])) {
-              if (!e || typeof e.id !== 'string' || !LB_MODES.includes(e.mode)) continue;
-              const score = Math.floor(Number(e.score));
-              if (!(score > 0 && score < 100000)) continue;
-              const entry = {
-                id: e.id, mode: e.mode, score,
-                nick: sanitizeNick(e.nick).trim() || NICK_DEFAULT,
-                skin: SKINS.some((s) => s.id === e.skin) ? e.skin : 'classic',
-                bg: (Number.isInteger(e.bg) && e.bg >= 0 && e.bg < AVATAR_BGS.length) ? e.bg : 0
-              };
-              const k = e.id + '|' + e.mode;
-              if (!best[k] || best[k].score < score) best[k] = entry;
-            }
-            this.remote = Object.values(best);
-            this.status = 'ok';
-          } catch (_) { this.status = 'error'; }
-        },
-        async submit(modeIds) {
-          if (!LEADERBOARD_URL) return;
-          for (const mode of modeIds) {
-            const score = bestForMode(mode);
-            if (score <= 0) continue;
-            try {
-              await fetch(LEADERBOARD_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: profile.id, nick: getNick(), skin: profile.skin, bg: profile.bg, mode, score })
-              });
-            } catch (_) {}
-          }
-        }
-      };
-      LB.submit(LB_MODES);
-
-      // Hidden <input> that drives the on-canvas nickname field (keyboard on phones, typing on desktop)
-      const nickInput = document.getElementById('nick-input');
-      let nickEditing = false;
-      function openNickEditor() {
-        nickInput.value = profile.nick;
-        nickInput.focus();
-        try { nickInput.setSelectionRange(nickInput.value.length, nickInput.value.length); } catch (_) {}
-      }
-      nickInput.addEventListener('focus', () => { nickEditing = true; });
-      nickInput.addEventListener('input', () => {
-        const v = sanitizeNick(nickInput.value);
-        if (nickInput.value !== v) nickInput.value = v;
-        profile.nick = v;
-        profileDirty = true;
-        saveProfile();
-      });
-      nickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') nickInput.blur(); });
-      nickInput.addEventListener('blur', () => {
-        nickEditing = false;
-        profile.nick = profile.nick.trim();
-        saveProfile();
-      });
 
       const bird = {
         x: BIRD_X,
@@ -3775,7 +3603,6 @@
 
       function enterMenu() {
         gameState = STATE.MENU;
-        menuScreen = null;
         birdGone = false;
         pipes = [];
         pipeSpawnDist = 0;
@@ -3875,7 +3702,6 @@
           bestScore = score;
           isNewBest = true;
           Storage.set(bestKey(getCurrentMode()), bestScore);
-          LB.submit([getCurrentMode().id]);
         }
 
         sparkles = [];
@@ -7215,151 +7041,6 @@
         });
       }
 
-      function drawAvatar(skinId, bgIdx, x, y, size, k) {
-        ctx.fillStyle = '#543847';
-        ctx.fillRect(x, y, size, size);
-        ctx.fillStyle = AVATAR_BGS[bgIdx] || AVATAR_BGS[0];
-        ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.fillRect(x + 2, y + 2, size - 4, Math.max(2, Math.round(size * 0.12)));
-        const sd = SKIN_SPRITES[skinId] || SKIN_SPRITES.classic;
-        const sp = sd.frames[1] || sd.frames[0];
-        const dw = Math.round(sp.width * k);
-        const dh = Math.round(sp.height * k);
-        ctx.drawImage(sp, Math.round(x + (size - dw) / 2), Math.round(y + (size - dh) / 2 + sd.offsetY * k), dw, dh);
-      }
-
-      function modeColor(id) {
-        return id === 'easy' ? '#73BF2E' : (id === 'hard' ? '#D9402E' : '#E86101');
-      }
-
-      // Small version of the result-screen medal (no sparkles) for the profile records
-      function drawMedalMini(cx, cy, medalScore, scale) {
-        const savedSparkles = sparkles;
-        sparkles = [];
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
-        drawMedal(0, 0, medalScore);
-        ctx.restore();
-        sparkles = savedSparkles;
-      }
-
-      function drawAccountScreen() {
-        drawPixelText('ACCOUNT', VIRTUAL_W / 2, 14, 3, '#F8D828', '#543847', 'center');
-        const p = ACCOUNT_UI.panel;
-        drawPanelBox(p);
-
-        const pv = ACCOUNT_UI.preview;
-        drawAvatar(profile.skin, profile.bg, pv.x, pv.y, pv.w, 2);
-
-        // Nickname field
-        drawPixelText('NICKNAME', VIRTUAL_W / 2, 146, 1, '#B36B2C', null, 'center');
-        const f = ACCOUNT_UI.nickField;
-        ctx.fillStyle = '#543847';
-        ctx.fillRect(f.x, f.y, f.w, f.h);
-        ctx.fillStyle = nickEditing ? '#FFFFFF' : '#F4EFBE';
-        ctx.fillRect(f.x + 2, f.y + 2, f.w - 4, f.h - 4);
-        const ty = f.y + Math.round((f.h - 14) / 2);
-        if (nickEditing) {
-          drawPixelText(profile.nick, f.x + 8, ty, 2, '#543847', null, 'left');
-          if (Math.floor(timeElapsed * 2) % 2 === 0) {
-            ctx.fillStyle = '#E86101';
-            ctx.fillRect(f.x + 8 + profile.nick.length * 12, ty, 2, 14);
-          }
-        } else {
-          const has = profile.nick.trim().length > 0;
-          drawPixelText(getNick(), f.x + 8, ty, 2, has ? '#543847' : '#A89F6E', null, 'left');
-          drawPixelText('EDIT', f.x + f.w - 8, f.y + Math.round((f.h - 7) / 2), 1, '#B36B2C', null, 'right');
-        }
-
-        // Avatar (any character) + background colour
-        const idx = Math.max(0, SKINS.findIndex((s) => s.id === profile.skin));
-        drawSelectorRow('AVATAR', 196, ACCOUNT_UI.avatarPrev, ACCOUNT_UI.avatarNext, 'avatarPrev', 'avatarNext', SKINS[idx].name, SKINS.length, idx, 229);
-
-        drawPixelText('BACKGROUND', VIRTUAL_W / 2, 242, 1, '#B36B2C', null, 'center');
-        for (let i = 0; i < AVATAR_BGS.length; i++) {
-          const r = accountSwatchRect(i);
-          const sel = i === profile.bg;
-          ctx.fillStyle = sel ? '#E86101' : '#543847';
-          ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(r.x, r.y, r.w, r.h);
-          ctx.fillStyle = AVATAR_BGS[i];
-          ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
-        }
-
-        // Own records
-        ctx.fillStyle = '#C9BF7A';
-        ctx.fillRect(p.x + 14, 328, p.w - 28, 2);
-        drawPixelText('YOUR RECORDS', VIRTUAL_W / 2, 338, 1, '#B36B2C', null, 'center');
-        LB_MODES.forEach((id, i) => {
-          const ry = 356 + i * 28;
-          const v = bestForMode(id);
-          drawPixelText(id.toUpperCase(), p.x + 18, ry, 2, modeColor(id), '#543847', 'left');
-          drawMedalMini(p.x + 144, ry + 7, v, 0.55);
-          drawPixelText(v > 0 ? String(v) : '-', p.x + p.w - 18, ry, 2, '#FFFFFF', '#543847', 'right');
-          if (i < LB_MODES.length - 1) {
-            ctx.fillStyle = '#C9BF7A';
-            ctx.fillRect(p.x + 14, ry + 22, p.w - 28, 2);
-          }
-        });
-
-        drawRetroButton(ACCOUNT_UI.backBtn, 'BACK', '#E86101', '#F89820', 2, 'screenBack');
-      }
-
-      function drawRecordsScreen() {
-        drawPixelText('RECORDS', VIRTUAL_W / 2, 12, 3, '#F8D828', '#543847', 'center');
-        let sub = 'THIS DEVICE - TOP ' + RECORD_ROWS;
-        if (LEADERBOARD_URL) {
-          sub = LB.status === 'loading' ? 'LOADING...' : (LB.status === 'error' ? 'OFFLINE - LOCAL DATA' : 'WORLD - TOP ' + RECORD_ROWS);
-        }
-        drawPixelText(sub, VIRTUAL_W / 2, 39, 1, '#FFFFFF', '#543847', 'center');
-
-        for (const c of RECORD_CATS) {
-          const on = recordsCat === c.id;
-          drawRetroButton(c.rect, c.name, on ? '#2D9B72' : '#7D7458', on ? '#4AC797' : '#998F6E', 1, c.btn);
-        }
-
-        const p = RECORDS_UI.panel;
-        drawPanelBox(p);
-        const list = LB.entries(recordsCat);
-        if (list.length === 0) {
-          drawPixelText('NO RECORDS YET', VIRTUAL_W / 2, p.y + 140, 2, '#B36B2C', null, 'center');
-          drawPixelText('PLAY EASY, NORMAL OR HARD', VIRTUAL_W / 2, p.y + 166, 1, '#B36B2C', null, 'center');
-        }
-        list.forEach((e, i) => {
-          const ry = p.y + 8 + i * RECORD_ROW_H;
-          const own = e.id === profile.id;
-          if (own) {
-            ctx.fillStyle = '#F4EFBE';
-            ctx.fillRect(p.x + 6, ry, p.w - 12, RECORD_ROW_H - 2);
-            ctx.fillStyle = '#E86101';
-            ctx.fillRect(p.x + 6, ry, 2, RECORD_ROW_H - 2);
-          } else if (i < list.length - 1) {
-            ctx.fillStyle = '#C9BF7A';
-            ctx.fillRect(p.x + 12, ry + RECORD_ROW_H - 2, p.w - 24, 1);
-          }
-          const rankCol = i === 0 ? '#F8D828' : (i === 1 ? '#D6DCE0' : (i === 2 ? '#CD7F32' : '#B36B2C'));
-          drawPixelText(String(i + 1), p.x + 20, ry + 12, 1, rankCol, i < 3 ? '#543847' : null, 'center');
-          drawAvatar(e.skin, e.bg, p.x + 32, ry + 3, 25, 0.5);
-          const two = recordsCat === 'all';
-          drawPixelText(e.nick, p.x + 64, ry + (two ? 6 : 12), 1, '#543847', null, 'left');
-          if (two) drawPixelText(e.mode.toUpperCase(), p.x + 64, ry + 18, 1, modeColor(e.mode), null, 'left');
-          drawMedalMini(p.x + 168, ry + 15, e.score, 0.5);
-          drawPixelText(String(e.score), p.x + p.w - 14, ry + 9, 2, '#FFFFFF', '#543847', 'right');
-        });
-
-        drawRetroButton(RECORDS_UI.backBtn, 'BACK', '#E86101', '#F89820', 2, 'screenBack');
-      }
-
-      function drawMenuScreen() {
-        ctx.fillStyle = 'rgba(20, 18, 30, 0.84)';
-        ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
-        if (menuScreen === 'account') drawAccountScreen();
-        else if (menuScreen === 'records') drawRecordsScreen();
-      }
-
       function drawMenuOverlay() {
         const titleBob = Math.round(Math.sin(timeElapsed * 3.5) * 2);
         drawPixelText('FLAPPY BIRD', VIRTUAL_W / 2, 20 + titleBob, 3, '#F8D828', '#543847', 'center');
@@ -7470,13 +7151,11 @@
           2, 'tabVisual'
         );
         drawRetroButton(
-          MENU_UI.tabGame, 'SETTINGS',
+          MENU_UI.tabGame, 'GAME',
           !isVisual ? '#2D9B72' : '#7D7458',
           !isVisual ? '#4AC797' : '#998F6E',
           2, 'tabGame'
         );
-        drawRetroButton(MENU_UI.tabAccount, 'ACCOUNT', '#2F7FC1', '#58A8E6', 2, 'tabAccount');
-        drawRetroButton(MENU_UI.tabRecords, 'RECORDS', '#2F7FC1', '#58A8E6', 2, 'tabRecords');
       }
 
       function drawReadyOverlay() {
@@ -7781,7 +7460,6 @@
           DeathAnim.drawProps();
           drawShockwaves();
           Particles.draw();
-          if (menuScreen) drawMenuScreen();
         } else {
           drawTrail();
           drawBird();
@@ -7824,26 +7502,9 @@
 
       function getInteractiveButtonAt(cx, cy) {
         if (gameState === STATE.MENU) {
-          if (menuScreen === 'account') {
-            if (pointInRect(cx, cy, ACCOUNT_UI.backBtn))    return 'screenBack';
-            if (pointInRect(cx, cy, ACCOUNT_UI.nickField))  return 'nickField';
-            if (pointInRect(cx, cy, ACCOUNT_UI.avatarPrev)) return 'avatarPrev';
-            if (pointInRect(cx, cy, ACCOUNT_UI.avatarNext)) return 'avatarNext';
-            for (let i = 0; i < AVATAR_BGS.length; i++) {
-              if (pointInRect(cx, cy, accountSwatchRect(i))) return 'bg' + i;
-            }
-            return null;
-          }
-          if (menuScreen === 'records') {
-            if (pointInRect(cx, cy, RECORDS_UI.backBtn)) return 'screenBack';
-            for (const c of RECORD_CATS) if (pointInRect(cx, cy, c.rect)) return c.btn;
-            return null;
-          }
           if (pointInRect(cx, cy, MENU_UI.playBtn))   return 'playBtn';
           if (pointInRect(cx, cy, MENU_UI.tabVisual)) return 'tabVisual';
           if (pointInRect(cx, cy, MENU_UI.tabGame))   return 'tabGame';
-          if (pointInRect(cx, cy, MENU_UI.tabAccount)) return 'tabAccount';
-          if (pointInRect(cx, cy, MENU_UI.tabRecords)) return 'tabRecords';
 
           if (menuTab === 'visual') {
             if (pointInRect(cx, cy, MENU_UI.mapPrev))   return 'mapPrev';
@@ -7900,50 +7561,10 @@
         preview[id]();
       }
 
-      function closeMenuScreen() {
-        if (nickEditing) nickInput.blur();
-        menuScreen = null;
-        Sound.playClick();
-        if (profileDirty) { profileDirty = false; LB.submit(LB_MODES); }
-      }
-
-      function cycleAvatar(dir) {
-        const i = Math.max(0, SKINS.findIndex((s) => s.id === profile.skin));
-        profile.skin = SKINS[(i + dir + SKINS.length) % SKINS.length].id;
-        profileDirty = true;
-        saveProfile();
-        Sound.playClick();
-      }
-
-      function openMenuScreen(name) {
-        menuScreen = name;
-        Sound.playClick();
-        if (name === 'records') LB.refresh();
-      }
-
-      function handleMenuScreenPointer(btn) {
-        if (nickEditing && btn !== 'nickField') nickInput.blur();
-        if (btn === null) return;
-        if (btn === 'screenBack')        { triggerBtnPress(btn); closeMenuScreen(); }
-        else if (btn === 'avatarPrev')   { triggerBtnPress(btn); cycleAvatar(-1); }
-        else if (btn === 'avatarNext')   { triggerBtnPress(btn); cycleAvatar(1); }
-        else if (btn.indexOf('bg') === 0) {
-          profile.bg = parseInt(btn.slice(2), 10);
-          profileDirty = true;
-          saveProfile();
-          Sound.playClick();
-        } else if (btn.indexOf('rec') === 0) {
-          const c = RECORD_CATS.find((x) => x.btn === btn);
-          if (c) { triggerBtnPress(btn); recordsCat = c.id; Sound.playClick(); }
-        }
-        // 'nickField' is handled on click so mobile browsers allow opening the keyboard
-      }
-
       function handlePointerDown(cx, cy) {
         const btn = getInteractiveButtonAt(cx, cy);
 
         if (gameState === STATE.MENU) {
-          if (menuScreen) { handleMenuScreenPointer(btn); return; }
           if (!btn && menuTab === 'game' && gameSubTab === 'volume') {
             const vi = volSliderAt(cx, cy);
             if (vi >= 0) { volDrag = vi; setVolFromX(vi, cx); return; }
@@ -7952,8 +7573,6 @@
           else if (btn === 'subVolume') { triggerBtnPress(btn); gameSubTab = 'volume'; Sound.playClick(); }
           else if (btn === 'tabVisual')      { triggerBtnPress(btn); setMenuTab('visual'); }
           else if (btn === 'tabGame')   { triggerBtnPress(btn); setMenuTab('game'); }
-          else if (btn === 'tabAccount') { triggerBtnPress(btn); openMenuScreen('account'); }
-          else if (btn === 'tabRecords') { triggerBtnPress(btn); openMenuScreen('records'); }
           else if (btn === 'mapPrev')   { triggerBtnPress(btn); cycleMap(-1); }
           else if (btn === 'mapNext')   { triggerBtnPress(btn); cycleMap(1); }
           else if (btn === 'skinPrev')  { triggerBtnPress(btn); cycleSkin(-1); }
@@ -8000,12 +7619,6 @@
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       });
       canvas.style.touchAction = 'none';
-      // Opening the keyboard has to happen in a click (a real tap) for mobile browsers to allow it
-      canvas.addEventListener('click', (e) => {
-        if (gameState !== STATE.MENU || menuScreen !== 'account') return;
-        const pt = getCanvasPoint(e);
-        if (pointInRect(pt.x, pt.y, ACCOUNT_UI.nickField)) { Sound.playClick(); openNickEditor(); }
-      });
       canvas.addEventListener('pointermove', (e) => {
         if (volDrag >= 0) { e.preventDefault(); setVolFromX(volDrag, getCanvasPoint(e).x); }
       });
