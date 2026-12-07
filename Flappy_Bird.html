@@ -106,7 +106,7 @@
 
   <script>
     /**
-     * FLAPPY BIRD (Touch/Mobile Edition + Tabbed Menu: Visual & Game)
+     * FLAPPY BIRD (Touch/Mobile Edition + Tabbed Menu: Visual & Settings)
      * 100% Procedural Canvas Pixel Art & Web Audio API Sound Effects
      */
     (function () {
@@ -160,8 +160,10 @@
         { id: 'classic',     name: 'FLAPPY BIRD',    particleColors: ['#F8D828', '#FCF488', '#F05828', '#FFFFFF'] },
         { id: 'bee',         name: 'BEE',            particleColors: ['#FFD21F', '#3B2A1E', '#FFF08A', '#D8F2FF'] },
         { id: 'black_cat',   name: 'BLACK CAT',      particleColors: ['#232330', '#4A5568', '#C6FF3D', '#F28BB2'] },
+        { id: 'green_elephant', name: 'GREEN ELEPHANT', particleColors: ['#4DA23A', '#86D062', '#2C6E25', '#FFF6D8'] },
         { id: 'skull',       name: 'SKULL',          particleColors: ['#F7F5EE', '#C8C3B8', '#FF4D4D', '#1A1822'] },
         { id: 'evil_eye',    name: 'EVIL EYE',       particleColors: ['#FFFFFF', '#FF2626', '#990D18', '#1A141E'] },
+        { id: 'gas_mask',    name: 'GAS MASK',       particleColors: ['#CFCBBE', '#EEEBDD', '#66702C', '#8FD3EE'] },
         { id: 'clawd',       name: 'CLAWD',          particleColors: ['#D97757', '#F29F80', '#A85035', '#2D1A14'] },
         { id: 'bugdroid',    name: 'BUGDROID',       particleColors: ['#3DDC84', '#7CF2AE', '#5CE1E6', '#FFFFFF'] },
         { id: 'whats_up',    name: 'WHATS UP?',      particleColors: ['#25D366', '#FFFFFF', '#5BE88F', '#1CA851'] },
@@ -171,15 +173,14 @@
 
       const TRAILS = [
         { id: 'none',    name: '-' },
-        { id: 'rainbow', name: 'RAINBOW' },
-        { id: 'bloody',  name: 'BLOODY TRAIL' },
-        { id: 'fire',    name: 'FIRE' },
-        { id: 'ice',     name: 'ICE' },
-        { id: 'matrix',  name: 'MATRIX' },
-        { id: 'galaxy',  name: 'GALAXY' },
         { id: 'gold',    name: 'GOLD' },
+        { id: 'purple',  name: 'PURPLE' },
+        { id: 'bloody',  name: 'BLOODY TRAIL' },
+        { id: 'burn',    name: 'BURN' },
+        { id: 'bw',      name: 'BLACK-AND-WHITE' },
+        { id: 'white',   name: 'WHITE' },
         { id: 'black',   name: 'BLACK' },
-        { id: 'white',   name: 'WHITE' }
+        { id: 'rainbow', name: 'RAINBOW' }
       ];
 
       const DEATH_FX = [
@@ -205,7 +206,6 @@
         { id: 'none',    name: '—' },
         { id: 'newyear', name: "NEW YEAR'S HAT" },
         { id: 'witch',   name: 'WITCH HAT' },
-        { id: 'horns',   name: 'DEMON HORNS' },
         { id: 'cone',    name: 'TRAFFIC CONE' }
       ];
 
@@ -236,9 +236,11 @@
       const STORAGE_KEYS = {
         BEST:  'flappy_bird_best_v1',
         MAP:   'flappy_bird_map_v6',
-        SKIN:  'flappy_bird_skin_v9',
+        SKIN:  'flappy_bird_skin_v10',
+        SKIN_V9: 'flappy_bird_skin_v9',
         SKIN_OLD: 'flappy_bird_skin_v8',
-        HAT:   'flappy_bird_hat_v1',
+        HAT:   'flappy_bird_hat_v2',
+        HAT_V1: 'flappy_bird_hat_v1',
         TRAIL: 'flappy_bird_trail_v2',
         DEATH: 'flappy_bird_death_v7',
         MODE:  'flappy_bird_mode_v1',
@@ -267,7 +269,7 @@
         deathPrev: { x: 34,  y: 312, w: 28,  h: 20 },
         deathNext: { x: 226, y: 312, w: 28,  h: 20 },
 
-        // Game tab panel (MODE, SPEED, EXTRA LIVES, AUTO DEATH)
+        // Settings tab panel (MODE, SPEED, EXTRA LIVES, AUTO DEATH)
         gamePanel:   { x: 24,  y: 150, w: 240, h: 186 },
         modePrev:    { x: 34,  y: 164, w: 28,  h: 20 },
         modeNext:    { x: 226, y: 164, w: 28,  h: 20 },
@@ -348,7 +350,7 @@
       const Sound = {
         ctx: null,
         noiseBuffer: null,
-        muted: false, // no mute button any more: use the MASTER slider (GAME > VOLUME)
+        muted: false, // no mute button any more: use the MASTER slider (SETTINGS > VOLUME)
         vol: (() => {
           const s = Storage.getJSON(STORAGE_KEYS.VOL, {}) || {};
           const v = {};
@@ -1424,15 +1426,6 @@
         '.KQQQQQQQQQQQQQK.',
         '..KKKKKKKKKKKKK..'
       ], { '.': null, K: '#543847', P: '#7A3FB5', Q: '#4B2A7A', L: '#A57BE0', Y: '#F8D828' }, 2);
-      const HAT_HORNS = renderPixelGrid([
-        '..KK.........KK..',
-        '..KLK.......KLK..',
-        '...KRK.....KRK...',
-        '...KRRK...KRRK...',
-        '....KRRK.KRRK....',
-        '....KRRRKRRRK....',
-        '.....KKKKKKK.....'
-      ], { '.': null, K: '#543847', R: '#C8281A', L: '#FF8A6A' }, 2);
       const CAR_SPRITE = renderPixelGrid([
         '.......KKKKKKKKK........',
         '......KRRRRRRRRRK.......',
@@ -1567,55 +1560,187 @@
       ];
 
       const CAT_PALETTE = {
-        '.': null, 'H': '#4A5568', 'K': '#14141C', 'B': '#232330',
-        'P': '#F28BB2', 'E': '#C6FF3D', 'W': '#EEF3FF'
+        '.': null, 'H': '#4A5568', 'K': '#0C0C12', 'B': '#1E1E2A',
+        'P': '#F28BB2', 'E': '#C6FF3D', 'Q': '#0C0C12', 'T': '#C9D2E8', 'W': '#EEF3FF'
       };
 
       const BLACK_CAT_FRAMES_MAP = [
         [
-          '.HH......HH..HH..',
-          'HHBH....HBBHHBBH.',
-          '.HBH....HBPHHBPH.',
-          '..HBH..HBBBBBBBBH',
-          '...HBHHBBEWBBBEWH',
-          '...HHBBBBBBBBBBH.',
-          '..HBBBBBBBBPBBBWH',
-          '.HBBBBBBBBBBBHHW.',
-          '.HHBBBBBBBBBH....',
-          '..HHBBBBBBBBH....',
-          '...HBBH..HBBH....',
-          '...KKK....KKK....',
-          '.................'
+          '.K.........K...K.',
+          'KHK.......KHK.KHK',
+          'KHK......KHPKKPHK',
+          '.KHK.....KBBBBBBK',
+          '.KHK....KBBEQBEQK',
+          '..KHK..KBBBBBBBBK',
+          '..KBBKKBBBBBPBTT.',
+          '.KBHHBBBBBBBBBKKT',
+          'KBBBBBBBBBBBBK...',
+          'KBBBBBBBBBBBHK...',
+          '.KBBBBBBBBBHK....',
+          '..KBKKBKKBKKK....',
+          '..KKK.KKK.KKK....'
         ],
         [
-          '.........HH..HH..',
-          '........HBBHHBBH.',
-          '........HBPHHBPH.',
-          '.HHH...HBBBBBBBBH',
-          'HBBBH.HBBEWBBBEWH',
-          '...HHBBBBBBBBBBH.',
-          '..HBBBBBBBBPBBBWH',
-          '.HBBBBBBBBBBBHHW.',
-          '..HBBBBBBBBBH....',
-          '...HHBBBBBBH.....',
-          '...HBBH..HBBH....',
-          '...KKK....KKK....',
-          '.................'
+          '.........K...K...',
+          '........KHK.KHK..',
+          '........KHPKKPHK.',
+          'KK......KBBBBBBBK',
+          'KHK....KBBEQBEQBK',
+          '.KHKK.KBBBBBBBBBK',
+          '..KBBKKBBBBBPBTT.',
+          '..KBHHBBBBBBBKKT.',
+          '..KBBBBBBBBBBK...',
+          '..KBBBBBBBBBHK...',
+          '...KBBBBBBBHK....',
+          '...KBKK.KBKKK....',
+          '...KKK..KKK.K....'
         ],
         [
-          '.........HH..HH..',
-          '........HBBHHBBH.',
-          '........HBPHHBPH.',
-          '.......HBBBBBBBBH',
-          '......HBBEWBBBEWH',
-          '...HHHBBBBBBBBBH.',
-          '..HBBBBBBBBPBBBWH',
-          '.HBBBBBBBBBBBHHW.',
-          'HBH.HBBBBBBBH....',
-          'HH...HHBBBBH.....',
-          '.....HBBH.HBBH...',
-          '.....KKK...KKK...',
-          '.................'
+          '.........K...K...',
+          '........KHK.KHK..',
+          '........KHPKKPHK.',
+          '........KBBBBBBBK',
+          '.......KBBEQBEQBK',
+          '.KKK..KBBBBBBBBBK',
+          'KHBBKKBBBBBBPBTT.',
+          'KBHHBBBBBBBBBKKT.',
+          '.KBBBBBBBBBBBK...',
+          '..KBBBBBBBBBHK...',
+          '...KBBBBBBBHK....',
+          '..KBKK...KBKK....',
+          '..KKK....KKK.....'
+        ]
+      ];
+
+
+      const ELEPHANT_PALETTE = {
+        '.': null, 'O': '#10301A', 'G': '#4DA23A', 'L': '#86D062', 'D': '#2C6E25', 'M': '#8ED66E', 'K': '#14141C', 'W': '#FFFFFF', 'T': '#FFF6D8', 'S': '#B9BAC4'
+      };
+
+      const GREEN_ELEPHANT_FRAMES_MAP = [
+        [
+          '......................',
+          '.........OOOOOOO......',
+          '........ODDDDLLLO.....',
+          '.......ODMMMMDGWKO....',
+          '.O...OOODMMMMDGKKO....',
+          'OLOOOLLLDMMMMDGGGLOO..',
+          'LOOLLGGGDMMMMDGGGGLLO.',
+          'GOLGGGGGDMMMMDGGGOGGO.',
+          'GLGGGGGGDMMMMDGGOODGO.',
+          'DGGGGGGGGDDDDGGTTOGGO.',
+          'OGGGGGGGGGGGGGGOTODGO.',
+          'OGGGGGGGGGGGGGGOOOGGO.',
+          '.OGGDDDDDDDDGGDO.ODDO.',
+          '.OGGDGGDDGGDGGDO..ODO.',
+          '.OGGDGGDOGGDGGDO...O..',
+          '.OGGDGGDOGGDGGDO......',
+          '.OSSSSSSOSSSSSSO......',
+          '..OOOOOO.OOOOOO.......'
+        ],
+        [
+          '......................',
+          '...........OOOOO......',
+          '..........OLLLLLO.....',
+          '.........ODDGGGWKO....',
+          '.O...OOOODMMDGGKKO....',
+          'OLOOOLLLDMMMMDGGGLOO..',
+          'LOOLLGGGDMMMMDGGGGLLO.',
+          'GOLGGGGGDMMMMDGGGOGGO.',
+          'GLGGGGGGDMMMMDGGOODGO.',
+          'DGGGGGGGDMMMMDGTTOGGO.',
+          'OGGGGGGGGDMMDGGOTODGO.',
+          'OGGGGGGGGGDDGGGOOOGGO.',
+          '.ODDDGGDDGGDDDO...ODDO',
+          '.OGGDGGDDGGDGGDO...ODO',
+          '.OGGDGGDOGGDGGDO....O.',
+          '.OGGDGGDOGGDGGDO......',
+          '.OSSSSSSOSSSSSSO......',
+          '..OOOOOO.OOOOOO.......'
+        ],
+        [
+          '......................',
+          '...........OOOOO......',
+          '..........OLLLLLO.....',
+          '.........OLGGGGWKO....',
+          '.O...OOOOOGGGGGKKO....',
+          'OLOOOLLLLLDDGGGGGLOO..',
+          'LOOLLGGGGDMMDGGGGGLLO.',
+          'GOLGGGGGDMMMMDGGGOGGO.',
+          'GLGGGGGGDMMMMDGGOODGO.',
+          'DGGGGGGGDMMMMDGTTOGGO.',
+          'OGGGGGGGDMMMMDGOTODGO.',
+          'OGGGGGGGDMMMMDGOOOGGO.',
+          '.ODGGDDDDDMMDDO..ODDO.',
+          '..OGGDGGGGDDGDO...ODO.',
+          '..OGGDGGGGDGGDO....O..',
+          '..OGGDGGGGDGGDO.......',
+          '..OSSSSSSSSSSSO.......',
+          '...OOOOOOOOOOO........'
+        ]
+      ];
+
+      const GAS_MASK_PALETTE = {
+        '.': null, 'K': '#2E2B28', 'H': '#EEEBDD', 'G': '#CFCBBE', 'S': '#A29E92', 'M': '#B9BEC4', 'B': '#8FD3EE', 'W': '#FFFFFF', 'N': '#8A5A1E', 'n': '#B9812F', 'O': '#66702C', 'P': '#8E9A45', 'Q': '#454C1C'
+      };
+
+      const GAS_MASK_FRAMES_MAP = [
+        [
+          '....KKKKKKK.....',
+          '..KKHHHHGGGKK...',
+          '.KHHHGGGGGGGGGK.',
+          '.KHGGGGGGKKKGGGK',
+          '.KHGGGGGKMMMKGGK',
+          '.KGGGGGKMWBBMKGK',
+          '.KGGGGGKMBBBMKGK',
+          '..KGGGGKMBBBMKGK',
+          '..KGGGSGKMMMKGGK',
+          '...KGSSSGKKKGGK.',
+          '....KKSSSSSSKK..',
+          '.....KNnNNNK....',
+          '..KKKKKKKKKK....',
+          '..KPPOOOOOQK....',
+          '..KPOOOOOOQK....',
+          '..KOOOOOQQQK....',
+          '..KKKKKKKKKK....'
+        ],
+        [
+          '....KKKKKKK.....',
+          '..KKHHHHGGGKK...',
+          '.KHHHGGGGGGGGGK.',
+          '.KHGGGGGGKKKGGGK',
+          '.KHGGGGGKMMMKGGK',
+          '.KGGGGGKMWBBMKGK',
+          '.KGGGGGKMBBBMKGK',
+          '..KGGGGKMBBBMKGK',
+          '..KGGGSGKMMMKGGK',
+          '...KGSSSGKKKGGK.',
+          '....KKSSSSSSKK..',
+          '.....KNnNNNK....',
+          '...KKKKKKKKKK...',
+          '...KPPOOOOOQK...',
+          '...KPOOOOOOQK...',
+          '...KOOOOOQQQK...',
+          '...KKKKKKKKKK...'
+        ],
+        [
+          '....KKKKKKK.....',
+          '..KKHHHHGGGKK...',
+          '.KHHHGGGGGGGGGK.',
+          '.KHGGGGGGKKKGGGK',
+          '.KHGGGGGKMMMKGGK',
+          '.KGGGGGKMWBBMKGK',
+          '.KGGGGGKMBBBMKGK',
+          '..KGGGGKMBBBMKGK',
+          '..KGGGSGKMMMKGGK',
+          '...KGSSSGKKKGGK.',
+          '....KKSSSSSSKK..',
+          '.....KNnNNNK....',
+          '....KKKKKKKKKK..',
+          '....KPPOOOOOQK..',
+          '....KPOOOOOOQK..',
+          '....KOOOOOQQQK..',
+          '....KKKKKKKKKK..'
         ]
       ];
 
@@ -1995,10 +2120,12 @@
         classic:     { frames: BIRD_FRAMES_MAP.map((g) => renderPixelGrid(g, BIRD_PALETTE, 2)),         offsetY: 0 },
         bugdroid:    { frames: BUGDROID_FRAMES_MAP.map((g) => renderPixelGrid(g, BUGDROID_PALETTE, 2)), offsetY: -2 },
         black_cat:   { frames: BLACK_CAT_FRAMES_MAP.map((g) => renderPixelGrid(g, CAT_PALETTE, 2)),     offsetY: 0 },
+        green_elephant: { frames: GREEN_ELEPHANT_FRAMES_MAP.map((g) => renderPixelGrid(g, ELEPHANT_PALETTE, 2)), offsetY: 0 },
         skull:       { frames: SKULL_FRAMES_MAP.map((g) => renderPixelGrid(g, SKULL_PALETTE, 2)),       offsetY: 0 },
         whats_up:    { frames: WHATSAPP_FRAMES_MAP.map((g) => renderPixelGrid(g, WHATSAPP_PALETTE, 2)), offsetY: 0 },
         clawd:       { frames: CLAWD_FRAMES_MAP.map((g) => renderPixelGrid(g, CLAWD_PALETTE, 2)),       offsetY: 0 },
         evil_eye:    { frames: EVIL_EYE_FRAMES_MAP.map((g) => renderPixelGrid(g, EVIL_EYE_PALETTE, 2)), offsetY: 0 },
+        gas_mask:    { frames: GAS_MASK_FRAMES_MAP.map((g) => renderPixelGrid(g, GAS_MASK_PALETTE, 2)), offsetY: 0 },
         chrome_dino: { frames: CHROME_DINO_FRAMES_MAP.map((g) => renderPixelGrid(g, DINO_PALETTE, 2)),  offsetY: 0 },
         bee:         { frames: BEE_FRAMES_MAP.map((g) => renderPixelGrid(g, BEE_PALETTE, 2)),           offsetY: 0 },
         hercules:    { frames: HERCULES_FRAMES_MAP.map((g) => renderPixelGrid(g, HERCULES_PALETTE, 2)), offsetY: 0 }
@@ -2276,13 +2403,28 @@
       let currentSkinIndex  = (function () {
         const saved = Storage.getInt(STORAGE_KEYS.SKIN, -1, 0, SKINS.length - 1);
         if (saved >= 0) return saved;
+        // Migrate the choice saved before GAS MASK was added
+        const V9_ORDER = ['classic', 'bee', 'black_cat', 'green_elephant', 'skull', 'evil_eye', 'clawd', 'bugdroid', 'whats_up', 'chrome_dino', 'hercules'];
+        const v9Idx = Storage.getInt(STORAGE_KEYS.SKIN_V9, -1, 0, V9_ORDER.length - 1);
+        if (v9Idx >= 0) {
+          const f9 = SKINS.findIndex((sk) => sk.id === V9_ORDER[v9Idx]);
+          if (f9 >= 0) return f9;
+        }
         // Migrate the choice saved under the old skin order
         const OLD_ORDER = ['classic', 'black_cat', 'skull', 'evil_eye', 'clawd', 'bugdroid', 'whats_up', 'chrome_dino', 'phoenix', 'bee'];
         const oldIdx = Storage.getInt(STORAGE_KEYS.SKIN_OLD, 0, 0, OLD_ORDER.length - 1);
         const found = SKINS.findIndex((s) => s.id === OLD_ORDER[oldIdx]);
         return found >= 0 ? found : 0;
       })();
-      let currentHatIndex   = Storage.getInt(STORAGE_KEYS.HAT,   0, 0, HATS.length - 1);
+      let currentHatIndex   = (function () {
+        const saved = Storage.getInt(STORAGE_KEYS.HAT, -1, 0, HATS.length - 1);
+        if (saved >= 0) return saved;
+        // Migrate the hat saved before DEMON HORNS was removed (horns -> no hat)
+        const V1_ORDER = ['none', 'newyear', 'witch', 'horns', 'cone'];
+        const v1Idx = Storage.getInt(STORAGE_KEYS.HAT_V1, 0, 0, V1_ORDER.length - 1);
+        const f1 = HATS.findIndex((h) => h.id === V1_ORDER[v1Idx]);
+        return f1 >= 0 ? f1 : 0;
+      })();
       let currentTrailIndex = Storage.getInt(STORAGE_KEYS.TRAIL, 0, 0, TRAILS.length - 1);
       let currentDeathIndex = Storage.getInt(STORAGE_KEYS.DEATH, 0, 0, DEATH_FX.length - 1);
       let currentModeIndex  = Storage.getInt(STORAGE_KEYS.MODE,  3, 0, MODES.length - 1);
@@ -2343,15 +2485,15 @@
       const TRAIL_PALETTES = {
         rainbow: ['#FF2222', '#FF9900', '#FFEE00', '#33DD33', '#2299FF', '#7744FF'],
         bloody:  ['#6E0810', '#A8101C', '#E01F2E', '#B81422', '#7A0B14'],
-        fire:    ['#FFF7C2', '#FFD93D', '#FF8C1A', '#E83015', '#9E140B'],
-        ice:     ['#FFFFFF', '#D9F4FF', '#8EE0FF', '#45B8F5', '#2A80C9'],
-        matrix:  ['#0B2E13', '#19692C', '#28A745', '#5CE67A', '#19692C'],
-        galaxy:  ['#1B1145', '#42228A', '#7B3FE4', '#D946EF', '#38BDF8'],
         gold:    ['#FFF7C2', '#FFE066', '#F8C528', '#D99816', '#A66A08'],
+        purple:  ['#F1D9FF', '#C58BFA', '#9B4DEB', '#6F2BBF', '#3F1578'],
+        burn:    ['#FFF7C2', '#FFD93D', '#FF8C1A', '#E83015', '#9E140B'],
+        bw:      ['#FFFFFF', '#000000', '#FFFFFF', '#000000', '#FFFFFF', '#000000'],
         black:   ['#000000', '#17171C', '#050506', '#202028', '#000000'],
         white:   ['#FFFFFF', '#F6F6F8', '#E4E5EA', '#FFFFFF', '#D5D7DE']
       };
       let trailPoints = [];
+      let trailSeq = 0;
       let shockwaves = [];
 
       let flashAlpha = 0;
@@ -2390,71 +2532,178 @@
 
         spawnTrailParticle(trailId, x, y) {
           if (trailId === 'bloody') {
+            // falling drops
             this.list.push({
-              x: x + (Math.random() * 4 - 2),
-              y: y + (Math.random() * 6 - 2),
-              vx: -18 - Math.random() * 14,
-              vy: 15 + Math.random() * 25,
-              gravity: 220, drag: 0, sway: 0,
-              size: Math.random() < 0.5 ? 2 : 3,
-              life: 0.35 + Math.random() * 0.2, maxLife: 0.55,
-              color: Math.random() < 0.5 ? '#C91220' : '#850A14'
+              x: x + (Math.random() * 6 - 3),
+              y: y + (Math.random() * 8 - 2),
+              vx: -SCROLL_SPEED * (0.3 + Math.random() * 0.3),
+              vy: 10 + Math.random() * 30,
+              gravity: 280, drag: 0.2, sway: 0,
+              size: Math.random() < 0.4 ? 3 : 2,
+              life: 0.4 + Math.random() * 0.25, maxLife: 0.65,
+              color: ['#E01F2E', '#C91220', '#A8101C', '#850A14'][Math.floor(Math.random() * 4)]
             });
-          } else if (trailId === 'fire') {
-            this.list.push({
-              x: x + (Math.random() * 4 - 2),
-              y: y + (Math.random() * 10 - 5),
-              vx: -20 - Math.random() * 20,
-              vy: -30 - Math.random() * 35,
-              gravity: -40, drag: 1.0, sway: 8, phase: Math.random() * 6,
-              size: Math.random() < 0.5 ? 2 : 3,
-              life: 0.28 + Math.random() * 0.18, maxLife: 0.46,
-              color: Math.random() < 0.5 ? '#FFD93D' : '#FF5522'
-            });
-          } else if (trailId === 'ice') {
-            this.list.push({
-              x: x + (Math.random() * 4 - 2),
-              y: y + (Math.random() * 10 - 5),
-              vx: -16 - Math.random() * 16,
-              vy: 10 + Math.random() * 20,
-              gravity: 30, drag: 0.6, sway: 10, phase: Math.random() * 6,
-              size: 2,
-              life: 0.35 + Math.random() * 0.2, maxLife: 0.55,
-              color: Math.random() < 0.5 ? '#FFFFFF' : '#8EE0FF'
-            });
-          } else if (trailId === 'matrix') {
-            this.list.push({
-              x: x + (Math.random() * 4 - 2),
-              y: y + (Math.random() * 12 - 6),
-              vx: -12,
-              vy: 25 + Math.random() * 35,
-              gravity: 0, drag: 0, sway: 0,
-              size: 2,
-              life: 0.3 + Math.random() * 0.2, maxLife: 0.5,
-              color: Math.random() < 0.5 ? '#5CE67A' : '#28A745'
-            });
-          } else if (trailId === 'gold') {
-            this.list.push({
-              x: x + (Math.random() * 4 - 2),
-              y: y + (Math.random() * 12 - 6),
-              vx: -15 - Math.random() * 15,
-              vy: Math.random() * 20 - 10,
-              gravity: 20, drag: 0.5, sway: 0,
-              size: 2,
-              life: 0.3 + Math.random() * 0.2, maxLife: 0.5,
-              color: Math.random() < 0.5 ? '#FFFFFF' : '#FFE066'
-            });
-          } else if (trailId === 'black' || trailId === 'white') {
-            const dark = trailId === 'black';
+            // splatter flung backwards
+            if (Math.random() < 0.4) {
+              this.list.push({
+                x: x + (Math.random() * 4 - 2),
+                y: y + (Math.random() * 6 - 1),
+                vx: -SCROLL_SPEED * (0.8 + Math.random() * 0.8),
+                vy: -35 + Math.random() * 30,
+                gravity: 320, drag: 0.3, sway: 0,
+                size: 2,
+                life: 0.35 + Math.random() * 0.25, maxLife: 0.6,
+                color: Math.random() < 0.3 ? '#FF5A5A' : '#B81422'
+              });
+            }
+          } else if (trailId === 'burn') {
+            // licking flames
+            for (let k = 0; k < 2; k++) {
+              this.list.push({
+                x: x + (Math.random() * 6 - 3),
+                y: y + (Math.random() * 10 - 7),
+                vx: -SCROLL_SPEED * (0.55 + Math.random() * 0.3),
+                vy: -30 - Math.random() * 46,
+                gravity: -70, drag: 1.0, sway: 9, phase: Math.random() * 6,
+                size: Math.random() < 0.5 ? 2 : 3,
+                life: 0.28 + Math.random() * 0.22, maxLife: 0.5,
+                color: ['#FFF7C2', '#FFD93D', '#FF8C1A', '#FF5522', '#E83015'][Math.floor(Math.random() * 5)]
+              });
+            }
+            // glowing embers floating up and away
+            if (Math.random() < 0.55) {
+              this.list.push({
+                x: x + (Math.random() * 8 - 4),
+                y: y + (Math.random() * 8 - 8),
+                vx: -SCROLL_SPEED * (0.6 + Math.random() * 0.5),
+                vy: -45 - Math.random() * 60,
+                gravity: -25, drag: 0.5, sway: 16, phase: Math.random() * 6,
+                size: 2,
+                life: 0.55 + Math.random() * 0.45, maxLife: 1.0,
+                color: Math.random() < 0.5 ? '#FFD93D' : '#FF8C1A'
+              });
+            }
+            // hot sparks thrown off in an arc
+            if (Math.random() < 0.4) {
+              this.list.push({
+                x: x + (Math.random() * 6 - 3),
+                y: y + (Math.random() * 6 - 6),
+                vx: -SCROLL_SPEED * (0.9 + Math.random() * 0.9),
+                vy: -70 - Math.random() * 60,
+                gravity: 190, drag: 0.3, sway: 0,
+                size: 2,
+                life: 0.4 + Math.random() * 0.3, maxLife: 0.7,
+                color: Math.random() < 0.5 ? '#FFF7C2' : '#FFB02E'
+              });
+            }
+            // dark smoke drifting off the tail
+            if (Math.random() < 0.3) {
+              this.list.push({
+                x: x - 6 + (Math.random() * 6 - 3),
+                y: y - 8 + (Math.random() * 6 - 3),
+                vx: -SCROLL_SPEED * (0.75 + Math.random() * 0.3),
+                vy: -22 - Math.random() * 22,
+                gravity: -14, drag: 0.8, sway: 10, phase: Math.random() * 6,
+                size: Math.random() < 0.5 ? 3 : 4,
+                life: 0.6 + Math.random() * 0.4, maxLife: 1.0,
+                color: Math.random() < 0.5 ? '#4A4046' : '#2E292E'
+              });
+            }
+          } else if (trailId === 'purple') {
+            // drifting magic dust
+            if (Math.random() < 0.6) {
+              this.list.push({
+                x: x + (Math.random() * 6 - 3),
+                y: y + (Math.random() * 16 - 8),
+                vx: -SCROLL_SPEED * (0.5 + Math.random() * 0.4),
+                vy: -10 - Math.random() * 26,
+                gravity: -14, drag: 0.5, sway: 12, phase: Math.random() * 6,
+                size: 2,
+                life: 0.55 + Math.random() * 0.4, maxLife: 0.95,
+                color: Math.random() < 0.35 ? '#FFFFFF' : ['#F1D9FF', '#C58BFA', '#9B4DEB'][Math.floor(Math.random() * 3)]
+              });
+            }
             this.list.push({
               x: x + (Math.random() * 4 - 2),
               y: y + (Math.random() * 12 - 6),
               vx: -16 - Math.random() * 16,
               vy: Math.random() * 24 - 12,
-              gravity: 0, drag: 0.5, sway: 6, phase: Math.random() * 6,
+              gravity: -10, drag: 0.6, sway: 8, phase: Math.random() * 6,
               size: Math.random() < 0.5 ? 2 : 3,
               life: 0.32 + Math.random() * 0.2, maxLife: 0.52,
-              color: dark ? (Math.random() < 0.5 ? '#000000' : '#2A2A33') : (Math.random() < 0.5 ? '#FFFFFF' : '#D9DEE8')
+              color: ['#F1D9FF', '#C58BFA', '#9B4DEB', '#6F2BBF'][Math.floor(Math.random() * 4)]
+            });
+          } else if (trailId === 'bw') {
+            this.list.push({
+              x: x + (Math.random() * 4 - 2),
+              y: y + (Math.random() * 16 - 8),
+              vx: -SCROLL_SPEED * (0.4 + Math.random() * 0.5),
+              vy: Math.random() * 30 - 15,
+              gravity: 0, drag: 0.5, sway: 8, phase: Math.random() * 6,
+              size: Math.random() < 0.5 ? 2 : 3,
+              life: 0.35 + Math.random() * 0.3, maxLife: 0.65,
+              color: Math.random() < 0.5 ? '#FFFFFF' : '#000000'
+            });
+          } else if (trailId === 'gold') {
+            // glints
+            this.list.push({
+              x: x + (Math.random() * 4 - 2),
+              y: y + (Math.random() * 14 - 7),
+              vx: -15 - Math.random() * 15,
+              vy: Math.random() * 20 - 10,
+              gravity: 20, drag: 0.5, sway: 0,
+              size: 2,
+              life: 0.3 + Math.random() * 0.25, maxLife: 0.55,
+              color: Math.random() < 0.5 ? '#FFFFFF' : '#FFE066'
+            });
+            // falling gold flecks
+            if (Math.random() < 0.55) {
+              this.list.push({
+                x: x + (Math.random() * 8 - 4),
+                y: y + (Math.random() * 8 - 2),
+                vx: -SCROLL_SPEED * (0.4 + Math.random() * 0.3),
+                vy: -6 + Math.random() * 18,
+                gravity: 130, drag: 0.4, sway: 0,
+                size: Math.random() < 0.4 ? 3 : 2,
+                life: 0.5 + Math.random() * 0.35, maxLife: 0.85,
+                color: ['#FFE066', '#F8C528', '#D99816', '#FFF7C2'][Math.floor(Math.random() * 4)]
+              });
+            }
+          } else if (trailId === 'black') {
+            // rising shadow smoke
+            this.list.push({
+              x: x + (Math.random() * 6 - 3),
+              y: y + (Math.random() * 12 - 6),
+              vx: -SCROLL_SPEED * (0.55 + Math.random() * 0.4),
+              vy: -8 - Math.random() * 24,
+              gravity: -10, drag: 0.8, sway: 8, phase: Math.random() * 6,
+              size: Math.random() < 0.5 ? 3 : 4,
+              life: 0.5 + Math.random() * 0.4, maxLife: 0.9,
+              color: ['#000000', '#14141A', '#2C2C38'][Math.floor(Math.random() * 3)]
+            });
+          } else if (trailId === 'white') {
+            // drifting snow / frost
+            this.list.push({
+              x: x + (Math.random() * 6 - 3),
+              y: y + (Math.random() * 14 - 7),
+              vx: -SCROLL_SPEED * (0.3 + Math.random() * 0.4),
+              vy: 6 + Math.random() * 18,
+              gravity: 22, drag: 0.5, sway: 10, phase: Math.random() * 6,
+              size: Math.random() < 0.6 ? 2 : 3,
+              life: 0.5 + Math.random() * 0.45, maxLife: 0.95,
+              color: ['#FFFFFF', '#FFFFFF', '#E4ECF8', '#C9D6EC'][Math.floor(Math.random() * 4)]
+            });
+          } else if (trailId === 'rainbow') {
+            const rc = TRAIL_PALETTES.rainbow;
+            this.list.push({
+              x: x + (Math.random() * 4 - 2),
+              y: y + (Math.random() * 18 - 8),
+              vx: -SCROLL_SPEED * (0.4 + Math.random() * 0.5),
+              vy: Math.random() * 30 - 15,
+              gravity: 10, drag: 0.5, sway: 6, phase: Math.random() * 6,
+              size: 2,
+              life: 0.4 + Math.random() * 0.3, maxLife: 0.7,
+              color: Math.random() < 0.25 ? '#FFFFFF' : rc[Math.floor(Math.random() * rc.length)]
             });
           }
         },
@@ -3750,11 +3999,12 @@
         const emitX = bird.x - 10;
         if (trailPoints.length === 0 || (emitX - trailPoints[trailPoints.length - 1].x) >= 6) {
           trailPoints.push({
+            id: trailSeq++,
             x: emitX,
             y: bird.y,
             wave: Math.floor(timeElapsed * 10) % 2
           });
-          if (Math.random() < 0.45) {
+          if (Math.random() < (trailId === 'burn' ? 0.95 : 0.45)) {
             Particles.spawnTrailParticle(trailId, emitX, bird.y + 4);
           }
         }
@@ -6708,10 +6958,379 @@
         }
       }
 
+      function drawSparkle(x, y, r, color, core) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x - r, y, r * 2 + 1, 1);
+        ctx.fillRect(x, y - r, 1, r * 2 + 1);
+        if (core) { ctx.fillStyle = core; ctx.fillRect(x, y, 1, 1); }
+      }
+
+      // GOLD trail: a tapered metal ribbon with a dark edge, a travelling shine and twinkling stars.
+      function drawGoldTrail() {
+        const cols = TRAIL_PALETTES.gold;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const nextPt = trailPoints[i + 1];
+          const segX = Math.round(pt.x);
+          const segW = nextPt ? Math.max(6, Math.round(nextPt.x - pt.x) + 1) : 7;
+          const t = Math.max(0, Math.min(1, (pt.x + 16) / span));
+          const k = 0.4 + 0.6 * Math.pow(t, 0.7);
+          const sh = Math.max(1, Math.round(3 * k));
+          const totalH = cols.length * sh;
+          const startY = Math.round(pt.y + (pt.wave ? -1 : 1) - totalH / 2);
+          ctx.globalAlpha = prevAlpha * (t < 0.2 ? 0.35 + 0.65 * (t / 0.2) : 1);
+
+          ctx.fillStyle = '#7A4A05';
+          ctx.fillRect(segX, startY - 1, segW, 1);
+          ctx.fillRect(segX, startY + totalH, segW, 1);
+          for (let c = 0; c < cols.length; c++) {
+            ctx.fillStyle = cols[c];
+            ctx.fillRect(segX, startY + c * sh, segW, sh);
+          }
+          // shine sweeping back along the ribbon
+          const sweep = (((pt.x * 0.9 - timeElapsed * 90) % 46) + 46) % 46;
+          if (sweep < 8) {
+            ctx.fillStyle = sweep < 3 ? '#FFFFFF' : '#FFF7C2';
+            ctx.globalAlpha *= 0.85;
+            ctx.fillRect(segX, startY, segW, totalH);
+            ctx.globalAlpha = prevAlpha * (t < 0.2 ? 0.35 + 0.65 * (t / 0.2) : 1);
+          }
+          // twinkling stars around the ribbon
+          if (i % 5 === 2 && t > 0.15) {
+            const ph = Math.sin(timeElapsed * 9 + i * 2.3);
+            if (ph > 0.1) {
+              drawSparkle(segX + 2, startY + (i % 2 ? -5 : totalH + 4), ph > 0.7 ? 2 : 1, '#FFE066', '#FFFFFF');
+            }
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
+      // PURPLE trail: a flowing magic ribbon with glowing layers, drifting stars and a fading tail.
+      function drawPurpleTrail() {
+        const layers = [
+          ['#2A0E55', 1.0], ['#4A1D96', 0.82], ['#6F2BBF', 0.66],
+          ['#9B4DEB', 0.5], ['#C58BFA', 0.34], ['#F1D9FF', 0.18]
+        ];
+        const baseH = 17;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const nextPt = trailPoints[i + 1];
+          const segX = Math.round(pt.x);
+          const segW = nextPt ? Math.max(6, Math.round(nextPt.x - pt.x) + 1) : 7;
+          const t = Math.max(0, Math.min(1, (pt.x + 16) / span));
+          const k = 0.3 + 0.7 * Math.pow(t, 0.7);
+          const amp = 2 + 3 * (1 - t);
+          const cy = Math.round(pt.y + 3 + Math.sin(pt.x * 0.11 - timeElapsed * 8) * amp);
+          ctx.globalAlpha = prevAlpha * (0.25 + 0.75 * Math.pow(t, 0.6));
+          for (let l = 0; l < layers.length; l++) {
+            const hh = Math.max(1, Math.round(baseH * k * layers[l][1]));
+            ctx.fillStyle = layers[l][0];
+            ctx.fillRect(segX, cy - Math.round(hh / 2), segW, hh);
+          }
+          const edge = Math.round(baseH * k / 2) + 3;
+          if (i % 4 === 1) {
+            const ph = Math.sin(timeElapsed * 7 + i * 1.7);
+            if (ph > 0.2) drawSparkle(segX + 2, cy + (i % 8 < 4 ? -edge : edge), ph > 0.75 ? 2 : 1, '#F1D9FF', '#FFFFFF');
+          } else if (i % 3 === 0 && t > 0.3) {
+            ctx.fillStyle = '#C58BFA';
+            ctx.fillRect(segX + 3, cy + ((i * 5) % 9) - 4, 1, 1);
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
+      // BURN trail: a fat, hot flame at the bird that tapers to a point, rises and cools into dark smoke.
+      // A soft additive glow sits underneath; tongues are drawn as tapered pixel flames.
+      function drawBurnTrail() {
+        const layers = [
+          ['#7A0F08', 17], ['#C21F0C', 15], ['#E83015', 13],
+          ['#FF6A1A', 10], ['#FF9E22', 8], ['#FFD93D', 5], ['#FFF7C2', 3]
+        ];
+        const headX = bird.x - 10;
+        const span = Math.max(1, headX + 16);
+        const prevAlpha = ctx.globalAlpha;
+        const prevComp = ctx.globalCompositeOperation;
+
+        const geo = (i) => {
+          const pt = trailPoints[i];
+          const t = Math.max(0, Math.min(1, (pt.x + 16) / span));
+          const f1 = Math.sin(timeElapsed * 21 + i * 1.9) * 0.5 + 0.5;
+          const f2 = Math.sin(timeElapsed * 14 + i * 3.1 + 1.3) * 0.5 + 0.5;
+          const rise = Math.round((1 - t) * (1 - t) * 12);
+          const wob = Math.round(Math.sin(timeElapsed * 16 + i * 0.9) * 1.5 * (1 - t));
+          return { pt, t, f1, f2, cy: Math.round(pt.y + 3) - rise + wob };
+        };
+
+        // glow pass
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < trailPoints.length; i++) {
+          const g = geo(i);
+          if (g.t <= 0.2) continue;
+          const nextPt = trailPoints[i + 1];
+          const segW = nextPt ? Math.max(6, Math.round(nextPt.x - g.pt.x) + 1) : 7;
+          const gh = Math.round(25 * (0.12 + 0.88 * Math.pow(g.t, 0.85)));
+          ctx.globalAlpha = prevAlpha * 0.10 * g.t;
+          ctx.fillStyle = '#FF6A1A';
+          ctx.fillRect(Math.round(g.pt.x) - 1, g.cy - Math.round(gh / 2), segW + 2, gh);
+        }
+        ctx.globalCompositeOperation = prevComp;
+        ctx.globalAlpha = prevAlpha;
+
+        for (let i = 0; i < trailPoints.length; i++) {
+          const { pt, t, f1, f2, cy } = geo(i);
+          const nextPt = trailPoints[i + 1];
+          const segX = Math.round(pt.x);
+          const segW = nextPt ? Math.max(6, Math.round(nextPt.x - pt.x) + 1) : 7;
+
+          if (t > 0.2) {
+            const k = 0.12 + 0.88 * Math.pow(t, 0.85);
+            const outerH = Math.max(3, Math.round(layers[0][1] * k * (0.85 + 0.3 * f1)));
+            for (let l = 0; l < layers.length; l++) {
+              const pulse = l >= 4 ? (0.9 + 0.2 * f2) : 1;
+              const hh = Math.max(2, Math.round(layers[l][1] * k * (0.85 + 0.3 * f1) * pulse));
+              ctx.fillStyle = layers[l][0];
+              ctx.fillRect(segX, cy - Math.round(hh / 2), segW, hh);
+            }
+            // tapered flame tongues
+            const tongue = Math.round((3 + f2 * 9) * k);
+            const topY = cy - Math.round(outerH / 2);
+            if (tongue > 1) {
+              for (let r = 0; r < tongue; r++) {
+                const frac = r / tongue;
+                const w = Math.max(1, Math.round(4 * (1 - frac * 0.9)));
+                const bend = r > tongue * 0.6 ? (i % 2 ? 1 : -1) : 0;
+                ctx.fillStyle = frac < 0.35 ? '#FF8C1A' : (frac < 0.75 ? '#FF5522' : '#E83015');
+                ctx.fillRect(segX + 2 - Math.floor(w / 2) + bend, topY - 1 - r, w, 1);
+              }
+              const inner = Math.round(tongue * 0.55);
+              for (let r = 0; r < inner; r++) {
+                const w = Math.max(1, Math.round(2 * (1 - r / inner)));
+                ctx.fillStyle = r < inner * 0.5 ? '#FFF7C2' : '#FFD93D';
+                ctx.fillRect(segX + 2 - Math.floor(w / 2), topY - 1 - r, w, 1);
+              }
+              if (i % 3 === 1 && tongue > 4) {
+                ctx.fillStyle = '#E83015';
+                const h2 = Math.round(tongue * 0.5);
+                for (let r = 0; r < h2; r++) ctx.fillRect(segX + 5, topY - 1 - r, r > h2 * 0.6 ? 1 : 2, 1);
+              }
+            }
+            if (i % 4 === 2 && f1 > 0.55) {
+              ctx.fillStyle = '#FF8C1A';
+              ctx.fillRect(segX + 2, cy + Math.round(outerH / 2), 2, 2);
+            }
+          } else {
+            // cooled down: curling smoke puffs
+            const a = t / 0.2;
+            ctx.globalAlpha = prevAlpha * 0.5 * a;
+            ctx.fillStyle = '#4A4046';
+            ctx.fillRect(segX, cy - 4, segW, 6);
+            ctx.fillStyle = '#2E292E';
+            ctx.fillRect(segX + 1 + Math.round(f1 * 2), cy - 6 - Math.round(f2 * 3), 4, 4);
+            ctx.globalAlpha = prevAlpha;
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+        ctx.globalCompositeOperation = prevComp;
+      }
+
+      // Shared helpers for the ribbon trails
+      function trailGeom(pt, nextPt, span) {
+        return {
+          segX: Math.round(pt.x),
+          segW: nextPt ? Math.max(6, Math.round(nextPt.x - pt.x) + 1) : 7,
+          t: Math.max(0, Math.min(1, (pt.x + 16) / span))
+        };
+      }
+
+      // BLOODY trail: glossy blood ribbon with drips that lengthen as they age.
+      function drawBloodyTrail() {
+        const layers = [['#3A0509', 1.0], ['#6E0810', 0.85], ['#A8101C', 0.65], ['#E01F2E', 0.45], ['#FF5A5A', 0.18]];
+        const baseH = 15;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const { segX, segW, t } = trailGeom(pt, trailPoints[i + 1], span);
+          const k = 0.4 + 0.6 * Math.pow(t, 0.7);
+          const cy = Math.round(pt.y + 3 + (pt.wave ? -1 : 1));
+          const hh0 = Math.round(baseH * k);
+          ctx.globalAlpha = prevAlpha * (t < 0.15 ? 0.3 + 0.7 * (t / 0.15) : 1);
+          for (let l = 0; l < layers.length; l++) {
+            const hh = Math.max(1, Math.round(hh0 * layers[l][1]));
+            ctx.fillStyle = layers[l][0];
+            ctx.fillRect(segX, cy - Math.round(hh / 2), segW, hh);
+          }
+          // wet gloss
+          ctx.fillStyle = '#FF9A9A';
+          ctx.fillRect(segX + 1, cy - Math.round(hh0 / 2) + 1, Math.max(2, segW - 3), 1);
+          // drips (older = longer), each ends in a round drop
+          if (pt.id % 4 === 0 && t > 0.12) {
+            const bottom = cy + Math.round(hh0 / 2);
+            const len = Math.round((2 + (1 - t) * 9) * (0.7 + 0.3 * ((pt.id * 7) % 5) / 4));
+            ctx.fillStyle = '#A8101C';
+            ctx.fillRect(segX + 2, bottom, 2, len);
+            ctx.fillStyle = '#E01F2E';
+            ctx.fillRect(segX + 1, bottom + len, 4, 2);
+            ctx.fillStyle = '#FF9A9A';
+            ctx.fillRect(segX + 2, bottom + len, 1, 1);
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
+      // WHITE trail: a frosty ribbon fading into mist, with snowflake sparkles.
+      function drawWhiteTrail() {
+        const layers = [['#8FA3C8', 1.0], ['#C9D6EC', 0.84], ['#E4ECF8', 0.64], ['#FFFFFF', 0.4]];
+        const baseH = 15;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const { segX, segW, t } = trailGeom(pt, trailPoints[i + 1], span);
+          const k = 0.35 + 0.65 * Math.pow(t, 0.7);
+          const cy = Math.round(pt.y + 3 + Math.sin(pt.x * 0.09 - timeElapsed * 5) * (1 + 2 * (1 - t)));
+          const hh0 = Math.round(baseH * k);
+          ctx.globalAlpha = prevAlpha * (0.2 + 0.8 * Math.pow(t, 0.55));
+          for (let l = 0; l < layers.length; l++) {
+            const hh = Math.max(1, Math.round(hh0 * layers[l][1]));
+            ctx.fillStyle = layers[l][0];
+            ctx.fillRect(segX, cy - Math.round(hh / 2), segW, hh);
+          }
+          // frost crystals on the edges
+          if (pt.id % 3 === 0) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(segX + 2, cy - Math.round(hh0 / 2) - 1, 1, 1);
+            ctx.fillRect(segX + 4, cy + Math.round(hh0 / 2), 1, 1);
+          }
+          if (pt.id % 6 === 2 && t > 0.2) {
+            const ph = Math.sin(timeElapsed * 6 + pt.id * 1.9);
+            if (ph > 0) {
+              const off = Math.round(hh0 / 2) + 4;
+              drawSparkle(segX + 2, cy + (pt.id % 12 < 6 ? -off : off), ph > 0.7 ? 2 : 1, '#C9D6EC', '#FFFFFF');
+            }
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
+      // BLACK trail: a shadow ribbon with a pale rim (so it reads on dark scenery) and wisps of smoke.
+      function drawBlackTrail() {
+        const layers = [['#3A3A48', 1.0], ['#1B1B22', 0.84], ['#08080B', 0.6], ['#000000', 0.34]];
+        const baseH = 15;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const { segX, segW, t } = trailGeom(pt, trailPoints[i + 1], span);
+          const k = 0.3 + 0.7 * Math.pow(t, 0.7);
+          const cy = Math.round(pt.y + 3 + Math.sin(pt.x * 0.1 - timeElapsed * 6) * (1 + 2.5 * (1 - t)));
+          const hh0 = Math.round(baseH * k);
+          ctx.globalAlpha = prevAlpha * (0.2 + 0.8 * Math.pow(t, 0.6));
+          for (let l = 0; l < layers.length; l++) {
+            const hh = Math.max(1, Math.round(hh0 * layers[l][1]));
+            ctx.fillStyle = layers[l][0];
+            ctx.fillRect(segX, cy - Math.round(hh / 2), segW, hh);
+          }
+          // wisps curling up off the ribbon, taller with age
+          if (pt.id % 3 === 0) {
+            const f = Math.sin(timeElapsed * 9 + pt.id * 2.1) * 0.5 + 0.5;
+            const wh = Math.round(2 + f * 4 + (1 - t) * 6);
+            ctx.fillStyle = '#1B1B22';
+            ctx.fillRect(segX + 1 + (pt.id % 2), cy - Math.round(hh0 / 2) - wh, 2, wh);
+            ctx.fillStyle = '#3A3A48';
+            ctx.fillRect(segX + 1 + (pt.id % 2), cy - Math.round(hh0 / 2) - wh, 1, 1);
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
+      // BLACK-AND-WHITE trail: an animated checkerboard ribbon with a grey edge.
+      function drawBwTrail() {
+        const rows = 6;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        const tick = Math.floor(timeElapsed * 7);
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const { segX, segW, t } = trailGeom(pt, trailPoints[i + 1], span);
+          const k = 0.45 + 0.55 * Math.pow(t, 0.7);
+          const sh = Math.max(2, Math.round(3 * k));
+          const totalH = rows * sh;
+          const startY = Math.round(pt.y + 3 + (pt.wave ? -1 : 1) - totalH / 2);
+          ctx.globalAlpha = prevAlpha * (t < 0.15 ? 0.3 + 0.7 * (t / 0.15) : 1);
+          ctx.fillStyle = '#7A7A86';
+          ctx.fillRect(segX, startY - 1, segW, 1);
+          ctx.fillRect(segX, startY + totalH, segW, 1);
+          for (let c = 0; c < rows; c++) {
+            ctx.fillStyle = ((c + pt.id + tick) & 1) ? '#000000' : '#FFFFFF';
+            ctx.fillRect(segX, startY + c * sh, segW, sh);
+          }
+          if (pt.id % 5 === 1 && t > 0.2) {
+            const ph = Math.sin(timeElapsed * 8 + pt.id * 1.7);
+            if (ph > 0.2) {
+              ctx.fillStyle = (pt.id & 1) ? '#FFFFFF' : '#000000';
+              ctx.fillRect(segX + 2, startY + (pt.id % 2 ? -4 : totalH + 3), 2, 2);
+            }
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
+      // RAINBOW trail: a wavy outlined ribbon with a gloss sweep and twinkling colour stars.
+      function drawRainbowTrail() {
+        const cols = TRAIL_PALETTES.rainbow;
+        const span = Math.max(1, bird.x - 10 + 16);
+        const prevAlpha = ctx.globalAlpha;
+        for (let i = 0; i < trailPoints.length; i++) {
+          const pt = trailPoints[i];
+          const { segX, segW, t } = trailGeom(pt, trailPoints[i + 1], span);
+          const k = 0.55 + 0.45 * Math.pow(t, 0.7);
+          const sh = Math.max(2, Math.round(3 * k));
+          const totalH = cols.length * sh;
+          const wave = Math.sin(pt.x * 0.1 - timeElapsed * 7) * (1.5 + 2 * (1 - t));
+          const startY = Math.round(pt.y + 3 + wave - totalH / 2);
+          ctx.globalAlpha = prevAlpha * (t < 0.15 ? 0.3 + 0.7 * (t / 0.15) : 1);
+          ctx.fillStyle = '#1A1030';
+          ctx.fillRect(segX, startY - 1, segW, 1);
+          ctx.fillRect(segX, startY + totalH, segW, 1);
+          for (let c = 0; c < cols.length; c++) {
+            ctx.fillStyle = cols[c];
+            ctx.fillRect(segX, startY + c * sh, segW, sh);
+          }
+          const sweep = (((pt.x * 0.8 - timeElapsed * 80) % 50) + 50) % 50;
+          if (sweep < 6) {
+            ctx.globalAlpha *= 0.4;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(segX, startY, segW, totalH);
+            ctx.globalAlpha = prevAlpha * (t < 0.15 ? 0.3 + 0.7 * (t / 0.15) : 1);
+          }
+          if (pt.id % 5 === 3 && t > 0.15) {
+            const ph = Math.sin(timeElapsed * 8 + pt.id * 2.1);
+            if (ph > 0.1) {
+              drawSparkle(segX + 2, startY + (pt.id % 10 < 5 ? -5 : totalH + 4), ph > 0.7 ? 2 : 1, cols[pt.id % cols.length], '#FFFFFF');
+            }
+          }
+        }
+        ctx.globalAlpha = prevAlpha;
+      }
+
       function drawTrail() {
         const trailId = getCurrentTrailId();
         const colors = TRAIL_PALETTES[trailId];
         if (!colors || trailPoints.length === 0) return;
+        if (trailId === 'burn') { drawBurnTrail(); return; }
+        if (trailId === 'gold') { drawGoldTrail(); return; }
+        if (trailId === 'purple') { drawPurpleTrail(); return; }
+        if (trailId === 'bloody') { drawBloodyTrail(); return; }
+        if (trailId === 'white') { drawWhiteTrail(); return; }
+        if (trailId === 'black') { drawBlackTrail(); return; }
+        if (trailId === 'bw') { drawBwTrail(); return; }
+        if (trailId === 'rainbow') { drawRainbowTrail(); return; }
 
         const stripeH = 3;
         const totalH = colors.length * stripeH;
@@ -6728,22 +7347,19 @@
             ctx.fillRect(segX, startY + c * stripeH, segW, stripeH);
           }
 
-          if (trailId === 'black' || trailId === 'white') {
-            ctx.fillStyle = trailId === 'black' ? '#4A4A58' : '#B4B8C6';
+          if (trailId === 'black' || trailId === 'white' || trailId === 'bw') {
+            ctx.fillStyle = trailId === 'black' ? '#4A4A58' : (trailId === 'bw' ? '#7A7A86' : '#B4B8C6');
             ctx.fillRect(segX, startY - 1, segW, 1);
             ctx.fillRect(segX, startY + totalH, segW, 1);
           }
 
-          if ((trailId === 'rainbow' || trailId === 'galaxy' || trailId === 'gold') && i % 4 === 1 && Math.sin(timeElapsed * 8 + i) > 0.2) {
-            ctx.fillStyle = trailId === 'gold' ? '#FFF7C2' : '#FFFFFF';
+          if ((trailId === 'rainbow' || trailId === 'purple' || trailId === 'gold') && i % 4 === 1 && Math.sin(timeElapsed * 8 + i) > 0.2) {
+            ctx.fillStyle = trailId === 'gold' ? '#FFF7C2' : (trailId === 'purple' ? '#F1D9FF' : '#FFFFFF');
             const sy = startY + (i % 2 === 0 ? -4 : totalH + 2);
             ctx.fillRect(segX + 2, sy, 2, 2);
           } else if (trailId === 'bloody' && i % 3 === 0) {
             ctx.fillStyle = '#850A14';
             ctx.fillRect(segX + 2, startY + totalH, 2, 3);
-          } else if (trailId === 'matrix' && i % 2 === 0) {
-            ctx.fillStyle = '#A7F3D0';
-            ctx.fillRect(segX + 2, startY + ((i * 3) % totalH), 2, 2);
           } else if (trailId === 'black' && i % 3 === 0) {
             ctx.fillStyle = '#3A3A46';
             ctx.fillRect(segX + 2, startY + ((i * 3) % totalH), 2, 2);
@@ -6833,7 +7449,7 @@
       function drawHat(sprite, offY) {
         const id = HATS[currentHatIndex].id;
         if (id === 'none') return;
-        const [hat, lap] = { newyear: [HAT_NEWYEAR, 2], witch: [HAT_WITCH, 4], horns: [HAT_HORNS, 3], cone: [HAT_CONE, 3] }[id];
+        const [hat, lap] = { newyear: [HAT_NEWYEAR, 2], witch: [HAT_WITCH, 4], cone: [HAT_CONE, 3] }[id];
         ctx.drawImage(hat, -sprite.width / 2, -sprite.height / 2 + offY - hat.height + lap);
       }
 
@@ -6849,7 +7465,7 @@
         const hatId = HATS[currentHatIndex].id;
         let hatExtra = 0;
         if (hatId !== 'none') {
-          const hi = { newyear: [HAT_NEWYEAR, 2], witch: [HAT_WITCH, 4], horns: [HAT_HORNS, 3], cone: [HAT_CONE, 3] }[hatId];
+          const hi = { newyear: [HAT_NEWYEAR, 2], witch: [HAT_WITCH, 4], cone: [HAT_CONE, 3] }[hatId];
           hatExtra = hi[0].height - hi[1];
         }
         const top = -sprite.height / 2 + skinData.offsetY - hatExtra;
@@ -7142,7 +7758,7 @@
         // Main PLAY button
         drawRetroButton(MENU_UI.playBtn, 'PLAY', '#E86101', '#F89820', 2, 'playBtn', true);
 
-        // Bottom 2 section buttons: VISUAL & GAME
+        // Bottom 2 section buttons: VISUAL & SETTINGS
         const isVisual = menuTab === 'visual';
         drawRetroButton(
           MENU_UI.tabVisual, 'VISUAL',
@@ -7151,7 +7767,7 @@
           2, 'tabVisual'
         );
         drawRetroButton(
-          MENU_UI.tabGame, 'GAME',
+          MENU_UI.tabGame, 'SETTINGS',
           !isVisual ? '#2D9B72' : '#7D7458',
           !isVisual ? '#4AC797' : '#998F6E',
           2, 'tabGame'
