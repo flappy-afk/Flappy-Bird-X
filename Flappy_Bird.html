@@ -7961,7 +7961,20 @@
         ctx.fill();
 
         if (medalScore < 10) return;
+        drawMedalBody(cx, cy, medalScore);
 
+        for (const sp of sparkles) {
+          if (Math.sin(sp.phase) > 0.35) {
+            const sx = Math.round(cx + Math.cos(sp.angle) * sp.radius);
+            const sy = Math.round(cy + Math.sin(sp.angle) * sp.radius);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(sx - 2, sy, 5, 1);
+            ctx.fillRect(sx, sy - 2, 1, 5);
+          }
+        }
+      }
+
+      function drawMedalBody(cx, cy, medalScore) {
         const st = MEDAL_STYLES.find((m) => medalScore >= m.min);
         const R = 18;
 
@@ -7995,16 +8008,6 @@
           for (let i = 1; i < rim.length; i++) ctx.lineTo(rim[i][0], rim[i][1]);
           ctx.closePath();
           ctx.stroke();
-        }
-
-        for (const sp of sparkles) {
-          if (Math.sin(sp.phase) > 0.35) {
-            const sx = Math.round(cx + Math.cos(sp.angle) * sp.radius);
-            const sy = Math.round(cy + Math.sin(sp.angle) * sp.radius);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(sx - 2, sy, 5, 1);
-            ctx.fillRect(sx, sy - 2, 1, 5);
-          }
         }
       }
 
@@ -8153,7 +8156,7 @@
       ];
       const RECORD_MODES = ['easy', 'normal', 'hard'];
       const WORLD_CATS = [
-        { id: 'all', name: 'ALL' }, { id: 'easy', name: 'EASY' },
+        { id: 'easy', name: 'EASY' },
         { id: 'normal', name: 'NORMAL' }, { id: 'hard', name: 'HARD' }
       ];
       const NICK_MAX = 12;
@@ -8177,7 +8180,7 @@
         retry: { x: 94, y: 214, w: 100, h: 30 },
         back:  { x: 74, y: 428, w: 140, h: 40 }
       };
-      const catRect = (i) => ({ x: 24 + i * 61, y: 44, w: 57, h: 22 });
+      const catRect = (i) => ({ x: 24 + i * 82, y: 44, w: 76, h: 22 });
 
       // ---- Profile (nickname + avatar), stored locally ----
       function cleanNick(s) {
@@ -8281,7 +8284,7 @@
         syncTimer = setTimeout(syncProfile, 1200);
       }
 
-      const World = { cat: 'all', status: 'idle', rows: [], me: null, cache: {}, req: 0 };
+      const World = { cat: 'normal', status: 'idle', rows: [], me: null, cache: {}, req: 0 };
       function loadWorld(cat, force) {
         World.cat = cat;
         const c = World.cache[cat];
@@ -8355,7 +8358,7 @@
 
       // ---- Navigation ----
       function openProfile() { refreshProfileBests(); menuScreen = 'profile'; Sound.playSwoosh(); }
-      function openWorld() { menuScreen = 'world'; loadWorld('all', true); Sound.playSwoosh(); }
+      function openWorld() { menuScreen = 'world'; loadWorld('normal', true); Sound.playSwoosh(); }
       function closeSubScreen() {
         commitNick();
         menuScreen = 'main';
@@ -8392,33 +8395,21 @@
       }
 
       // ---- Drawing ----
-      function medalColorFor(s) {
-        if (s >= 40) return '#E5F2F8';
-        if (s >= 30) return '#F8D828';
-        if (s >= 20) return '#D6DCE0';
-        if (s >= 10) return '#CD7F32';
-        return null;
-      }
-      function drawMedal(cx, cy, s, showSlot) {
-        const col = medalColorFor(s);
-        if (!col) {
+      // Small version of the game-over medal (same tier, shape, colours and emblem)
+      function drawRecordMedal(cx, cy, score, showSlot) {
+        if (score < 10) {
           if (showSlot) {
             ctx.fillStyle = '#B5AA64';
             ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
           }
           return;
         }
-        ctx.fillStyle = '#543847';
-        ctx.fillRect(cx - 5, cy + 3, 4, 6);
-        ctx.fillRect(cx + 1, cy + 3, 4, 6);
-        ctx.fillStyle = '#E04B3A'; ctx.fillRect(cx - 4, cy + 3, 2, 5);
-        ctx.fillStyle = '#2F7FD6'; ctx.fillRect(cx + 2, cy + 3, 2, 5);
-        ctx.fillStyle = '#543847';
-        ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        ctx.fillRect(cx - 3, cy - 3, 2, 2);
+        const k = 0.52;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(k, k);
+        drawMedalBody(0, 0, score);
+        ctx.restore();
       }
 
       function drawAvatar(x, y, size, skinId, bgId) {
@@ -8486,7 +8477,7 @@
           ctx.fillStyle = '#C9BF7A'; ctx.fillRect(rx + 2, ry + 2, rw - 4, rh - 4);
           drawPixelText(MODES.find((m) => m.id === id).name, rx + 10, ry + 9, 1, '#FFFFFF', '#543847', 'left');
           drawPixelText(String(best), rx + rw - 40, ry + 5, 2, '#FFFFFF', '#543847', 'right');
-          drawMedal(rx + rw - 20, ry + 10, best, true);
+          drawRecordMedal(rx + rw - 20, ry + 12, best, true);
         });
 
         drawRetroButton(P.back, 'BACK', '#E86101', '#F89820', 2, 'back');
@@ -8527,14 +8518,14 @@
             drawAvatar(P.x + 38, y + 2, 24, r.skin, r.bg);
             drawPixelText(r.nick, P.x + 68, y + 11, 1, '#543847', null, 'left');
             drawPixelText(String(r.score), P.x + P.w - 40, y + 7, 2, '#FFFFFF', '#543847', 'right');
-            drawMedal(P.x + P.w - 22, y + 10, r.score, false);
+            drawRecordMedal(P.x + P.w - 22, y + 13, r.score, false);
           });
           const fy = y0 + 10 * rowH + 2;
           ctx.fillStyle = '#C9BF7A'; ctx.fillRect(P.x + 14, fy - 1, P.w - 28, 2);
           if (World.me) {
             drawPixelText('YOUR RANK: ' + World.me.rank, P.x + 14, fy + 9, 1, '#B36B2C', null, 'left');
             drawPixelText(String(World.me.score), P.x + P.w - 40, fy + 6, 2, '#FFFFFF', '#543847', 'right');
-            drawMedal(P.x + P.w - 22, fy + 9, World.me.score, false);
+            drawRecordMedal(P.x + P.w - 22, fy + 9, World.me.score, false);
           } else {
             drawPixelText('YOU ARE NOT RANKED YET', cx, fy + 9, 1, '#B5AA64', null, 'center');
           }
