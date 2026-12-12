@@ -88,7 +88,7 @@
       display: none;
     }
 
-    #nick-input {
+    #nick-input, #death-input {
       position: absolute;
       display: none;
       z-index: 20;
@@ -112,6 +112,8 @@
     <canvas id="game-canvas" width="288" height="512"></canvas>
 
     <input id="nick-input" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Nickname" />
+
+    <input id="death-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="Auto death score" />
 
     <button id="pause-btn" class="hud-btn" aria-label="Pause Game">
       <svg id="icon-pause" viewBox="0 0 24 24">
@@ -238,7 +240,8 @@
         { id: 'god',    name: 'GOD MODE', saveBest: false, gap: 100, spacing: 170, speedMul: 1.0 },
         { id: 'easy',   name: 'EASY',     saveBest: true , gap: 128, spacing: 195, speedMul: 0.88 },
         { id: 'normal', name: 'NORMAL',   saveBest: true,  gap: 100, spacing: 170, speedMul: 1.0 },
-        { id: 'hard',   name: 'HARD',     saveBest: true,  gap: 82,  spacing: 152, speedMul: 1.15 }
+        { id: 'hard',   name: 'HARD',     saveBest: true,  gap: 82,  spacing: 152, speedMul: 1.15 },
+        { id: 'moving', name: 'MOVING',   saveBest: true,  gap: 112, spacing: 180, speedMul: 1.0, move: true }
       ];
 
       const SPEEDS = [
@@ -272,6 +275,7 @@
         MUTED: 'flappy_bird_muted_v1',
         LIVES: 'flappy_bird_lives_v1',
         AUTODEATH: 'flappy_bird_autodeath_v2',
+        AUTODEATH_VALUE: 'flappy_bird_autodeath_value_v1',
         VOL:   'flappy_bird_volume_v1'
       };
 
@@ -2457,7 +2461,12 @@
       let currentModeIndex  = Storage.getInt(STORAGE_KEYS.MODE,  3, 0, MODES.length - 1);
       let currentSpeedIndex = Storage.getInt(STORAGE_KEYS.SPEED, 1, 0, SPEEDS.length - 1);
       let extraLivesSetting = Storage.getInt(STORAGE_KEYS.LIVES, 0, 0, MAX_EXTRA_LIVES);
-      let autoDeathIndex = Storage.getInt(STORAGE_KEYS.AUTODEATH, 0, 0, AUTO_DEATH_VALUES.length - 1);
+      // Any score 0..99999 (0 = off); seeded from the old preset index
+      let autoDeathAt = (function () {
+        const v = Storage.getInt(STORAGE_KEYS.AUTODEATH_VALUE, -1, 0);
+        if (v >= 0) return Math.min(99999, v);
+        return AUTO_DEATH_VALUES[Storage.getInt(STORAGE_KEYS.AUTODEATH, 0, 0, AUTO_DEATH_VALUES.length - 1)];
+      })();
       let runExtraLives = 0, livesLeft = 0, livesUsed = 0, invulnTimer = 0;
 
       let score = 0;
@@ -3831,9 +3840,18 @@
         Sound.playClick();
       }
 
+      function setAutoDeath(v) {
+        autoDeathAt = v;
+        Storage.set(STORAGE_KEYS.AUTODEATH_VALUE, v);
+      }
+
+      // Arrows jump to the previous / next preset, even from a typed value
       function cycleAutoDeath(dir) {
-        autoDeathIndex = (autoDeathIndex + dir + AUTO_DEATH_VALUES.length) % AUTO_DEATH_VALUES.length;
-        Storage.set(STORAGE_KEYS.AUTODEATH, autoDeathIndex);
+        const list = AUTO_DEATH_VALUES;
+        const next = dir > 0
+          ? list.find((v) => v > autoDeathAt)
+          : list.slice().reverse().find((v) => v < autoDeathAt);
+        setAutoDeath(next !== undefined ? next : list[dir > 0 ? 0 : list.length - 1]);
         Sound.playClick();
       }
 
@@ -3936,8 +3954,16 @@
       function spawnPipe() {
         const gap = getCurrentMode().gap;
         const maxTop = GROUND_Y - gap - 54;
-        const topH = Math.floor(PIPE_MIN_TOP + Math.random() * Math.max(10, maxTop - PIPE_MIN_TOP));
+        // MOVING mode: the gap swings up and down around baseTop
+        const amp = getCurrentMode().move ? 30 + Math.random() * 18 : 0;
+        const baseTop = Math.floor(PIPE_MIN_TOP + amp + Math.random() * Math.max(10, maxTop - PIPE_MIN_TOP - amp * 2));
+        const phase = Math.random() * Math.PI * 2;
+        const topH = Math.round(baseTop + Math.sin(phase) * amp);
         pipes.push({
+          baseTop,
+          amp,
+          phase,
+          freq: 1.6 + Math.random() * 0.7,
           x: VIRTUAL_W + 12,
           topH,
           gap,
@@ -4111,6 +4137,10 @@
         for (let i = pipes.length - 1; i >= 0; i--) {
           const p = pipes[i];
           p.x -= worldSpeed * dt;
+          if (p.amp) {
+            p.phase += p.freq * dt;
+            p.topH = Math.round(p.baseTop + Math.sin(p.phase) * p.amp);
+          }
 
           if (!p.scored && p.x + PIPE_W / 2 < bird.x) {
             p.scored = true;
@@ -4122,7 +4152,6 @@
             } else {
               Sound.playScore();
             }
-            const autoDeathAt = AUTO_DEATH_VALUES[autoDeathIndex];
             if (autoDeathAt > 0 && score >= autoDeathAt) {
               triggerDeath(false);
               return false;
@@ -7710,10 +7739,7 @@
         drawPixelText(recOn ? bm.name + ' BEST: ' + bestScore : (bm.saveBest ? bm.name + ': ' + extraLivesSetting + ' LIVES' : bm.name + ': NO BEST'), VIRTUAL_W / 2 + 6, badgeY + 7, 1, '#543847', null, 'center');
 
         if (bestScore >= 10 && recOn) {
-          let mCol = '#CD7F32';
-          if (bestScore >= 40) mCol = '#E5F2F8';
-          else if (bestScore >= 30) mCol = '#F8D828';
-          else if (bestScore >= 20) mCol = '#D6DCE0';
+          const mCol = MEDAL_STYLES.find((m) => bestScore >= m.min).main;
 
           ctx.fillStyle = '#543847';
           ctx.beginPath();
@@ -7772,7 +7798,7 @@
             ['MODE',        'mode',      MODES[currentModeIndex].name,   MODES.length,  currentModeIndex],
             ['SPEED',       'speed',     SPEEDS[currentSpeedIndex].name, SPEEDS.length, currentSpeedIndex],
             ['EXTRA LIVES', 'lives',     extraLivesSetting === 0 ? '-' : String(extraLivesSetting), MAX_EXTRA_LIVES + 1, extraLivesSetting],
-            ['AUTO DEATH',  'autoDeath', AUTO_DEATH_VALUES[autoDeathIndex] === 0 ? '-' : String(AUTO_DEATH_VALUES[autoDeathIndex]), AUTO_DEATH_VALUES.length, autoDeathIndex]
+            ['AUTO DEATH',  'autoDeath', autoDeathAt === 0 ? '-' : String(autoDeathAt), AUTO_DEATH_VALUES.length, AUTO_DEATH_VALUES.indexOf(autoDeathAt)]
           ];
           gameRows.forEach((r, i) => {
             const ry = gp.y + 4 + i * 45;
@@ -7849,6 +7875,26 @@
 
       // Medal styles: every tier has its own shape, colours and emblem
       const MEDAL_STYLES = [
+        { min: 300, name: 'LEGEND', shape: 'sun16', deco: 'wings', emblem: 'crown', main: '#FFC400', light: '#FFF9C4', dark: '#8A5A00', emb: '#FFFFFF', acc: '#FF2D55', glow: 'rainbow' },
+        { min: 290, name: 'DIVINE', shape: 'star8', deco: 'wings', emblem: 'halo', main: '#FFF4CC', light: '#FFFFFF', dark: '#C9A227', emb: '#B8860B', acc: '#FFFFFF', glow: '#FFF3A0' },
+        { min: 280, name: 'RAINBOW', shape: 'flower', deco: 'rays', emblem: 'rainbow', main: '#FF4D8D', light: '#FFD1E3', dark: '#5B2BD9', emb: '#FFFFFF', acc: '#FFE600', glow: 'rainbow' },
+        { min: 270, name: 'GALAXY', shape: 'star8', deco: 'rays', emblem: 'planet', main: '#4527A0', light: '#B388FF', dark: '#12063D', emb: '#FFFFFF', acc: '#00E5FF', glow: '#B388FF' },
+        { min: 260, name: 'ANGEL', shape: 'disc', deco: 'wings', emblem: 'heart', main: '#9FDcFF', light: '#FFFFFF', dark: '#3D7FB8', emb: '#FFFFFF', acc: '#FF5C8A', glow: '#CDEBFF' },
+        { min: 250, name: 'DRAGON', shape: 'shield', deco: 'wings', emblem: 'eye', main: '#0B7A4B', light: '#5CFFB0', dark: '#03321E', emb: '#FFE600', acc: '#D50000', glow: '#5CFFB0' },
+        { min: 240, name: 'PHOENIX', shape: 'burst', deco: 'wings', emblem: 'bird', main: '#FF5A1F', light: '#FFD166', dark: '#8E1600', emb: '#FFF3B0', acc: '#FFFFFF', glow: '#FF8A1A' },
+        { min: 230, name: 'COSMOS', shape: 'octagon', deco: 'rays', emblem: 'moon', main: '#1A237E', light: '#7C8CFF', dark: '#070B33', emb: '#FFF59D', acc: '#FFFFFF', glow: '#7C8CFF' },
+        { min: 220, name: 'SAKURA', shape: 'flower', deco: 'laurel', emblem: 'sakura', main: '#F48FB1', light: '#FFE4EE', dark: '#AD3A6B', emb: '#FFFFFF', acc: '#FFD54F', glow: '#FFB7D1' },
+        { min: 210, name: 'ROYAL', shape: 'rosette', deco: 'laurel', emblem: 'fleur', main: '#283593', light: '#8C9EFF', dark: '#10184D', emb: '#FFD54F', acc: '#FF5252', glow: '#FFD54F' },
+        { min: 200, name: 'TITAN', shape: 'sun16', deco: 'laurel', emblem: 'trophy', main: '#B71C1C', light: '#FF8A80', dark: '#4A0707', emb: '#FFE082', acc: '#FFFFFF', glow: '#FFD54F' },
+        { min: 190, name: 'TOXIC', shape: 'gear', deco: 'rays', emblem: 'biohaz', main: '#5DBB00', light: '#D4FF5C', dark: '#1F4200', emb: '#F6FF00', acc: '#FFFFFF', glow: '#B6FF2E' },
+        { min: 180, name: 'STORM', shape: 'hex', deco: 'rays', emblem: 'bolt', main: '#455A8C', light: '#B3C7FF', dark: '#1B2547', emb: '#FFF176', acc: '#FFFFFF', glow: '#8FB4FF' },
+        { min: 170, name: 'FROST', shape: 'crystal', deco: 'rays', emblem: 'flake', main: '#4DD0E1', light: '#E0FCFF', dark: '#00687A', emb: '#FFFFFF', acc: '#B2EBF2', glow: '#B2EBF2' },
+        { min: 160, name: 'INFERNO', shape: 'burst', deco: 'rays', emblem: 'fire', main: '#D84315', light: '#FFAB40', dark: '#3E0A00', emb: '#FFEB3B', acc: '#FFFFFF', glow: '#FF6D00' },
+        { min: 150, name: 'OCEAN', shape: 'scallop', deco: 'laurel', emblem: 'wave', main: '#0277BD', light: '#6FE3FF', dark: '#012E57', emb: '#FFFFFF', acc: '#80DEEA', glow: '#4FC3F7' },
+        { min: 140, name: 'TOPAZ', shape: 'crystal', deco: 'laurel', emblem: 'gem', main: '#FF8F00', light: '#FFE082', dark: '#8A3E00', emb: '#FFFFFF', acc: '#FFD180', glow: '#FFC046' },
+        { min: 130, name: 'AMETHYST', shape: 'octagon', deco: 'laurel', emblem: 'gem', main: '#8E24AA', light: '#EA80FC', dark: '#38004D', emb: '#F8E1FF', acc: '#CE93D8', glow: '#EA80FC' },
+        { min: 120, name: 'SAPPHIRE', shape: 'hex', deco: 'laurel', emblem: 'gem', main: '#1565C0', light: '#82B1FF', dark: '#062A5C', emb: '#E3F2FD', acc: '#90CAF9', glow: '#82B1FF' },
+        { min: 110, name: 'EMERALD', shape: 'shield', deco: 'laurel', emblem: 'gem', main: '#00A152', light: '#69F0AE', dark: '#004D28', emb: '#E8FFF1', acc: '#A5F5C8', glow: '#69F0AE' },
         { min: 100, shape: 'sunburst', emblem: 'skull',  main: '#1A1A1F', light: '#6A6A78', dark: '#000000', emb: '#FFFFFF' },
         { min: 90,  shape: 'rosette',  emblem: 'crown',  main: '#4B1E7A', light: '#9A63D0', dark: '#26083F', emb: '#F0DBFF' },
         { min: 80,  shape: 'burst',    emblem: 'flame',  main: '#D62828', light: '#FF8080', dark: '#7F1010', emb: '#FFE9B0' },
@@ -7860,6 +7906,123 @@
         { min: 20,  shape: 'disc',     emblem: 'star',   main: '#D6DCE0', light: '#F7FAFC', dark: '#8E99A2', emb: '#6B7680' },
         { min: 10,  shape: 'disc',     emblem: 'dot',    main: '#CD7F32', light: '#E6A35C', dark: '#8C5219', emb: '#6E3E12' }
       ];
+
+      // 9x9 pixel emblems for the 110+ medals ('#' main colour, '+' accent)
+      const MEDAL_PIXELS = {
+        crown: ['....+....', '#...#...#', '##.###.##', '#########', '##+###+##', '#########', '.........', '#########', '.........'],
+        halo: ['..+++++..', '.+.....+.', '..+++++..', '....#....', '...###...', '#########', '.#######.', '..##.##..', '.#.....#.'],
+        rainbow: ['....#....', '....#....', '...###...', '#########', '.###+###.', '..#####..', '..##.##..', '.##...##.', '.........'],
+        planet: ['......+..', '...###...', '..#####..', '.#####+++', '+##+++##.', '+++####..', '..#####..', '...###...', '.+.......'],
+        heart: ['.##...##.', '#++#.####', '#+#######', '#########', '.#######.', '..#####..', '...###...', '....#....', '.........'],
+        eye: ['.........', '...###...', '.##+++##.', '##++.++##', '#+++.+++#', '##++.++##', '.##+++##.', '...###...', '.........'],
+        bird: ['....#....', '#..##...#', '##..#..##', '###.#.###', '#########', '.##+#+##.', '...###...', '..#+#+#..', '.#..+..#.'],
+        moon: ['...###..+', '..##.....', '.##......', '.##...+..', '.##......', '.###....#', '..###..##', '...#####.', '.+.......'],
+        sakura: ['...###...', '...#.#...', '##.###.##', '####+####', '#.#+++#.#', '.###+###.', '..##.##..', '.###.###.', '.#.....#.'],
+        fleur: ['....#....', '...###...', '#..###..#', '##.###.##', '##.###.##', '.#######.', '..+++++..', '..#.#.#..', '.#..#..#.'],
+        trophy: ['#########', '#.##+##.#', '#.#+++#.#', '.##.+.##.', '...###...', '....#....', '....#....', '..#####..', '.#######.'],
+        biohaz: ['..#####..', '.#######.', '##..#..##', '##..#..##', '####.####', '.###+###.', '..#####..', '..#.#.#..', '.........'],
+        bolt: ['.....###.', '....###..', '...###...', '..######.', '.+..###..', '...###...', '..##...+.', '.##......', '.#.......'],
+        flake: ['....#....', '.#.###.#.', '..#.#.#..', '.#.###.#.', '####+####', '.#.###.#.', '..#.#.#..', '.#.###.#.', '....#....'],
+        fire: ['....#....', '....##...', '..#.##...', '..####.#.', '.###+###.', '.##+++##.', '###+++###', '.##+++##.', '..#####..'],
+        wave: ['.........', '...###...', '..##..#..', '.##......', '###....##', '####..###', '#########', '++++#++++', '.........'],
+        gem: ['.........', '..#####..', '.#+#+#+#.', '#+++#++##', '#########', '.##+#+##.', '..##+##..', '...###...', '....#....'],
+      };
+
+      // Animated halo, rotating rays, wings or laurel drawn behind a 110+ medal
+      function drawMedalDeco(cx, cy, st) {
+        const t = timeElapsed;
+        const glow = st.glow === 'rainbow' ? 'hsl(' + Math.floor(t * 120) % 360 + ',100%,62%)' : st.glow;
+        ctx.save();
+        ctx.fillStyle = glow;
+        ctx.globalAlpha = 0.22 + 0.12 * Math.sin(t * 4);
+        ctx.beginPath(); ctx.arc(cx, cy, 27, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.85;
+        if (st.deco === 'rays' || st.min >= 290) {
+          for (let i = 0; i < 12; i++) {
+            const a = t * 0.8 + i * Math.PI / 6;
+            const r = i % 2 ? 27 : 31;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a - 0.13) * 17, cy + Math.sin(a - 0.13) * 17);
+            ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            ctx.lineTo(cx + Math.cos(a + 0.13) * 17, cy + Math.sin(a + 0.13) * 17);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+        if (st.deco === 'wings') {
+          const flap = Math.sin(t * 5) * 2;
+          for (const d of [-1, 1]) {
+            for (let i = 0; i < 4; i++) {
+              const y = cy - 11 + i * 6;
+              const len = 34 - i * 3;
+              ctx.fillStyle = '#543847';
+              medalPoly(cx, y, [[d * 10, -3], [d * (len + 1), -8 + flap], [d * (len - 6), 4], [d * 10, 6]], '#543847');
+              medalPoly(cx, y, [[d * 11, -1], [d * (len - 2), -5 + flap], [d * (len - 7), 2], [d * 11, 4]], i % 2 ? st.light : '#FFFFFF');
+            }
+          }
+        } else if (st.deco === 'laurel') {
+          for (const d of [-1, 1]) {
+            for (let i = 0; i < 7; i++) {
+              const a = Math.PI / 2 - d * (0.35 + i * 0.34);
+              const x = Math.round(cx + Math.cos(a) * 24);
+              const y = Math.round(cy + Math.sin(a) * 24);
+              ctx.fillStyle = '#543847'; ctx.fillRect(x - 3, y - 3, 7, 7);
+              ctx.fillStyle = i % 2 ? '#FFD54F' : '#FFF3B0'; ctx.fillRect(x - 2, y - 2, 5, 5);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // Gradient, pixel emblem, moving shine and orbiting stars of a 110+ medal
+      function drawMedalPremium(cx, cy, st, animated) {
+        const R = 18;
+        const t = animated ? timeElapsed : 0;
+        const grad = (a, b, c) => {
+          const g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+          g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, c);
+          return g;
+        };
+        medalFill(st.shape, cx, cy, R + 3, '#543847');
+        medalFill(st.shape, cx, cy, R + 1.5, grad('#FFF7C2', '#E0A81E', '#FFE27A')); // gold rim
+        medalFill(st.shape, cx, cy, R - 1, grad(st.light, st.main, st.dark));
+        ctx.fillStyle = grad(st.dark, st.dark, st.main);
+        ctx.beginPath(); ctx.arc(cx, cy, 11.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = st.light;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const rows = MEDAL_PIXELS[st.emblem];
+        for (let pass = 0; pass < 2; pass++) {
+          rows.forEach((row, y) => {
+            for (let x = 0; x < 9; x++) {
+              if (row[x] === '.') continue;
+              ctx.fillStyle = pass === 0 ? 'rgba(0,0,0,0.45)' : (row[x] === '+' ? st.acc : st.emb);
+              ctx.fillRect(cx - 9 + x * 2 + (pass ? 0 : 1), cy - 9 + y * 2 + (pass ? 0 : 1), 2, 2);
+            }
+          });
+        }
+        if (!animated) return;
+
+        ctx.save();
+        const pts = medalOutline(st.shape, cx, cy, R + 1);
+        ctx.beginPath();
+        pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.closePath();
+        ctx.clip();
+        const sx = cx - 50 + ((t * 55) % 100);
+        medalPoly(sx, cy, [[0, -24], [7, -24], [-7, 24], [-14, 24]], 'rgba(255,255,255,0.42)');
+        ctx.restore();
+
+        const stars = st.min >= 250 ? 4 : st.min >= 180 ? 3 : 2;
+        for (let i = 0; i < stars; i++) {
+          const a = t * 1.7 + i * Math.PI * 2 / stars;
+          const x = Math.round(cx + Math.cos(a) * 25);
+          const y = Math.round(cy + Math.sin(a) * 25);
+          ctx.fillStyle = '#543847'; ctx.fillRect(x - 2, y - 2, 5, 5);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7);
+        }
+      }
 
       function medalOutline(shape, cx, cy, r) {
         const pts = [];
@@ -7873,6 +8036,11 @@
           case 'octagon':  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 - Math.PI / 2; pts.push([cx + Math.cos(a) * r * 1.08, cy + Math.sin(a) * r * 1.08]); } break;
           case 'diamond':  pts.push([cx, cy - r * 1.12], [cx + r * 0.92, cy], [cx, cy + r * 1.12], [cx - r * 0.92, cy]); break;
           case 'shield':   pts.push([cx - r * 0.88, cy - r * 0.92], [cx + r * 0.88, cy - r * 0.92], [cx + r * 0.88, cy + r * 0.12], [cx + r * 0.5, cy + r * 0.72], [cx, cy + r * 1.1], [cx - r * 0.5, cy + r * 0.72], [cx - r * 0.88, cy + r * 0.12]); break;
+          case 'star8':    star(8, r * 1.22, r * 0.9); break;
+          case 'sun16':    star(16, r * 1.2, r * 0.95); break;
+          case 'flower':   radial(96, (a) => r * (1 + 0.14 * Math.abs(Math.sin(4 * a)))); break;
+          case 'gear':     radial(96, (a) => r * (Math.cos(10 * a) > 0 ? 1.14 : 0.94)); break;
+          case 'crystal':  radial(6, () => r * 1.18); break;
           case 'burst':    star(12, r * 1.1, r * 0.86); break;
           case 'sunburst': star(16, r * 1.12, r * 0.84); break;
           default:         radial(48, () => r);
@@ -7961,7 +8129,14 @@
         ctx.fill();
 
         if (medalScore < 10) return;
-        drawMedalBody(cx, cy, medalScore);
+        const st = MEDAL_STYLES.find((m) => medalScore >= m.min);
+        if (st.deco) {
+          drawMedalDeco(cx, cy, st);
+          drawMedalPremium(cx, cy, st, true);
+          drawPixelText(st.name, cx, cy + 32, 1, '#543847', null, 'center');
+        } else {
+          drawMedalBody(cx, cy, medalScore);
+        }
 
         for (const sp of sparkles) {
           if (Math.sin(sp.phase) > 0.35) {
@@ -7976,6 +8151,7 @@
 
       function drawMedalBody(cx, cy, medalScore) {
         const st = MEDAL_STYLES.find((m) => medalScore >= m.min);
+        if (st.deco) { drawMedalPremium(cx, cy, st, false); return; }
         const R = 18;
 
         medalFill(st.shape, cx, cy, R + 2, '#543847');   // outline
@@ -8235,7 +8411,7 @@
 
       function onRunFinished() {
         const m = getCurrentMode();
-        if (!m.saveBest || runExtraLives !== 0 || getCurrentSpeed().value !== 1.0) return;
+        if (!RECORD_MODES.includes(m.id) || runExtraLives !== 0 || getCurrentSpeed().value !== 1.0) return;
         if (score > getWorldBest(m.id)) {
           Storage.set(PF_KEYS.WBEST + m.id, score);
           setPending(true);
@@ -8355,6 +8531,49 @@
       });
       nickInput.addEventListener('blur', commitNick);
       nickInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      // ---- AUTO DEATH: type any number from the keyboard ----
+      const AUTO_DEATH_FIELD = { x: 66, y: 299, w: 156, h: 20 };
+      const deathInput = document.getElementById('death-input');
+      let deathEditing = false;
+      function openDeathEdit() {
+        if (deathEditing) return;
+        const f = AUTO_DEATH_FIELD;
+        const k = document.getElementById('game-container').clientWidth / VIRTUAL_W;
+        const s = deathInput.style;
+        s.left = (f.x * k) + 'px';
+        s.top = (f.y * k) + 'px';
+        s.width = (f.w * k) + 'px';
+        s.height = (f.h * k) + 'px';
+        s.fontSize = Math.max(16, 12 * k) + 'px';
+        s.borderWidth = Math.max(2, 2 * k) + 'px';
+        s.display = 'block';
+        deathInput.value = autoDeathAt ? String(autoDeathAt) : '';
+        deathEditing = true;
+        deathInput.focus();
+        try { deathInput.select(); } catch (_) {}
+      }
+      function hideDeathEdit() {
+        deathEditing = false;
+        deathInput.style.display = 'none';
+      }
+      function commitDeath() {
+        if (!deathEditing) return;
+        const v = parseInt(deathInput.value, 10) || 0;   // empty = off
+        hideDeathEdit();
+        deathInput.blur();
+        setAutoDeath(v);
+      }
+      deathInput.addEventListener('input', () => {
+        const v = deathInput.value.replace(/[^0-9]/g, '').slice(0, 5);
+        if (v !== deathInput.value) deathInput.value = v;
+      });
+      deathInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); commitDeath(); }
+        else if (e.key === 'Escape') { hideDeathEdit(); deathInput.blur(); }
+      });
+      deathInput.addEventListener('blur', commitDeath);
+      deathInput.addEventListener('pointerdown', (e) => e.stopPropagation());
 
       // ---- Navigation ----
       function openProfile() { refreshProfileBests(); menuScreen = 'profile'; Sound.playSwoosh(); }
@@ -8636,6 +8855,7 @@
 
         if (gameState === STATE.MENU) {
           if (nickEditing) commitNick();
+          if (deathEditing) commitDeath();
           if (menuScreen === 'profile') { handleProfileTap(btn); return; }
           if (menuScreen === 'world')   { handleWorldTap(btn); return; }
           if (!btn && menuTab === 'game' && gameSubTab === 'volume') {
@@ -8695,8 +8915,13 @@
       });
       canvas.style.touchAction = 'none';
       canvas.addEventListener('click', (e) => {
-        if (gameState !== STATE.MENU || menuScreen !== 'profile') return;
+        if (gameState !== STATE.MENU) return;
         const pt = getCanvasPoint(e);
+        if (menuScreen === 'main') {
+          if (menuTab === 'game' && gameSubTab === 'rules' && pointInRect(pt.x, pt.y, AUTO_DEATH_FIELD)) openDeathEdit();
+          return;
+        }
+        if (menuScreen !== 'profile') return;
         if (pointInRect(pt.x, pt.y, PROFILE_UI.nickField)) openNickEdit();
       });
       canvas.addEventListener('pointermove', (e) => {
