@@ -238,10 +238,10 @@
       const MODES = [
         { id: 'auto',   name: 'AUTO',     saveBest: false, gap: 100, spacing: 170, speedMul: 1.0 },
         { id: 'god',    name: 'GOD MODE', saveBest: false, gap: 100, spacing: 170, speedMul: 1.0 },
+        { id: 'moving', name: 'MOVING',   saveBest: true,  gap: 112, spacing: 180, speedMul: 1.0, move: true },
         { id: 'easy',   name: 'EASY',     saveBest: true , gap: 128, spacing: 195, speedMul: 0.88 },
         { id: 'normal', name: 'NORMAL',   saveBest: true,  gap: 100, spacing: 170, speedMul: 1.0 },
-        { id: 'hard',   name: 'HARD',     saveBest: true,  gap: 82,  spacing: 152, speedMul: 1.15 },
-        { id: 'moving', name: 'MOVING',   saveBest: true,  gap: 112, spacing: 180, speedMul: 1.0, move: true }
+        { id: 'hard',   name: 'HARD',     saveBest: true,  gap: 82,  spacing: 152, speedMul: 1.15 }
       ];
 
       const SPEEDS = [
@@ -314,8 +314,15 @@
         tabGame:     { x: 148, y: 420, w: 116, h: 36 }
       };
 
-      MENU_UI.subRules  = { x: 24,  y: 126, w: 116, h: 20 };
-      MENU_UI.subVolume = { x: 148, y: 126, w: 116, h: 20 };
+      MENU_UI.subRules  = { x: 24,  y: 126, w: 76,  h: 20 };
+      MENU_UI.subVolume = { x: 106, y: 126, w: 76,  h: 20 };
+      MENU_UI.subShow   = { x: 188, y: 126, w: 76,  h: 20 };
+      const SHOW_ITEMS = [
+        { id: 'fps',    name: 'FPS' },
+        { id: 'ping',   name: 'PING' },
+        { id: 'hitbox', name: 'HITBOXES' }
+      ];
+      const showToggleRect = (i) => ({ x: 176, y: 170 + i * 56, w: 72, h: 30 });
       MENU_UI.profileBtn = { x: 24,  y: 464, w: 116, h: 36 };
       MENU_UI.worldBtn   = { x: 148, y: 464, w: 116, h: 36 };
       const VOL_PANEL = { x: 24, y: 152, w: 240, h: 194 };
@@ -2458,7 +2465,17 @@
       })();
       let currentTrailIndex = Storage.getInt(STORAGE_KEYS.TRAIL, 0, 0, TRAILS.length - 1);
       let currentDeathIndex = Storage.getInt(STORAGE_KEYS.DEATH, 0, 0, DEATH_FX.length - 1);
-      let currentModeIndex  = Storage.getInt(STORAGE_KEYS.MODE,  3, 0, MODES.length - 1);
+      const MODE_ID_KEY = 'flappy_bird_mode_id';
+      let currentModeIndex = (function () {
+        let id = null;
+        try { id = localStorage.getItem(MODE_ID_KEY); } catch (_) {}
+        if (!id) { // old saves kept a position in the previous list
+          const old = ['auto', 'god', 'easy', 'normal', 'hard', 'moving'];
+          id = old[Storage.getInt(STORAGE_KEYS.MODE, 3, 0, old.length - 1)];
+        }
+        const i = MODES.findIndex((m) => m.id === id);
+        return i >= 0 ? i : MODES.findIndex((m) => m.id === 'normal');
+      })();
       let currentSpeedIndex = Storage.getInt(STORAGE_KEYS.SPEED, 1, 0, SPEEDS.length - 1);
       let extraLivesSetting = Storage.getInt(STORAGE_KEYS.LIVES, 0, 0, MAX_EXTRA_LIVES);
       // Any score 0..99999 (0 = off); seeded from the old preset index
@@ -3829,7 +3846,7 @@
 
       function cycleMode(dir) {
         currentModeIndex = (currentModeIndex + dir + MODES.length) % MODES.length;
-        Storage.set(STORAGE_KEYS.MODE, currentModeIndex);
+        Storage.set(MODE_ID_KEY, MODES[currentModeIndex].id);
         bestScore = loadBest();
         Sound.playClick();
       }
@@ -7700,6 +7717,75 @@
         }
       }
 
+      // ---- Debug display: FPS, server ping, hitboxes ----
+      const showOpt = {};
+      SHOW_ITEMS.forEach((it) => {
+        try { showOpt[it.id] = localStorage.getItem('flappy_bird_show_' + it.id) === '1'; }
+        catch (_) { showOpt[it.id] = false; }
+      });
+      function toggleShow(id) {
+        showOpt[id] = !showOpt[id];
+        Storage.set('flappy_bird_show_' + id, showOpt[id] ? '1' : '0');
+        Sound.playClick();
+      }
+
+      let fpsValue = 0, fpsFrames = 0, fpsSince = 0;
+      let pingText = '-', pingBusy = false, pingLast = -Infinity;
+      function updateStats(now) {
+        fpsFrames++;
+        if (!fpsSince) fpsSince = now;
+        if (now - fpsSince >= 500) {
+          fpsValue = Math.round(fpsFrames * 1000 / (now - fpsSince));
+          fpsFrames = 0;
+          fpsSince = now;
+        }
+        if (showOpt.ping && !pingBusy && now - pingLast >= 3000) {
+          pingBusy = true;
+          pingLast = now;
+          const start = performance.now();
+          apiFetch('/api/records?cat=normal')
+            .then(() => { pingText = Math.round(performance.now() - start) + ' MS'; })
+            .catch(() => { pingText = '-'; })
+            .then(() => { pingBusy = false; });
+        }
+      }
+
+      function drawStats() {
+        let y = 5;
+        if (showOpt.fps) { drawPixelText('FPS: ' + fpsValue, 5, y, 1, '#FFFFFF', '#543847', 'left'); y += 11; }
+        if (showOpt.ping) drawPixelText('PING: ' + pingText, 5, y, 1, '#FFFFFF', '#543847', 'left');
+      }
+
+      // Exactly the shapes used for collision checks
+      function drawHitboxes() {
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#FF0033';
+        for (const p of pipes) {
+          const bottomY = p.topH + p.gap;
+          ctx.strokeRect(p.x + 0.5, -2, PIPE_W - 1, p.topH + 1.5);
+          ctx.strokeRect(p.x + 0.5, bottomY + 0.5, PIPE_W - 1, GROUND_Y - bottomY - 1);
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y - 1.5);
+        ctx.lineTo(VIRTUAL_W, GROUND_Y - 1.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, BIRD_HIT_RADIUS, 0, Math.PI * 2);
+        ctx.lineWidth = 3; ctx.strokeStyle = '#000000'; ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#FF0033'; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawShowPanel() {
+        drawPanelBox(MENU_UI.gamePanel);
+        SHOW_ITEMS.forEach((it, i) => {
+          const r = showToggleRect(i), on = showOpt[it.id];
+          drawPixelText(it.name, 42, r.y + 12, 1, '#B36B2C', null, 'left');
+          drawRetroButton(r, on ? 'ON' : 'OFF', on ? '#2D9B72' : '#7D7458', on ? '#4AC797' : '#998F6E', 1, 'show_' + it.id);
+        });
+      }
+
       function drawVolumePanel() {
         drawPanelBox(VOL_PANEL);
         VOL_CATS.forEach((c, i) => {
@@ -7738,19 +7824,6 @@
         const recOn = menuRecordsOn();
         drawPixelText(recOn ? bm.name + ' BEST: ' + bestScore : (bm.saveBest ? bm.name + ': ' + extraLivesSetting + ' LIVES' : bm.name + ': NO BEST'), VIRTUAL_W / 2 + 6, badgeY + 7, 1, '#543847', null, 'center');
 
-        if (bestScore >= 10 && recOn) {
-          const mCol = MEDAL_STYLES.find((m) => bestScore >= m.min).main;
-
-          ctx.fillStyle = '#543847';
-          ctx.beginPath();
-          ctx.arc(badgeX + badgeW - 12, badgeY + 10, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = mCol;
-          ctx.beginPath();
-          ctx.arc(badgeX + badgeW - 12, badgeY + 10, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
         if (!DeathAnim.active) {
           const spOffsets = [[-30, -10, 0], [32, -8, 1.8], [-24, 14, 3.4], [28, 12, 4.9]];
           for (const [dx, dy, ph] of spOffsets) {
@@ -7785,11 +7858,14 @@
             }
           });
         } else {
-          const rOn = gameSubTab === 'rules';
-          drawRetroButton(MENU_UI.subRules, 'RULES', rOn ? '#2D9B72' : '#7D7458', rOn ? '#4AC797' : '#998F6E', 1, 'subRules');
-          drawRetroButton(MENU_UI.subVolume, 'VOLUME', !rOn ? '#2D9B72' : '#7D7458', !rOn ? '#4AC797' : '#998F6E', 1, 'subVolume');
-          if (!rOn) {
+          [['subRules', 'RULES', 'rules'], ['subVolume', 'VOLUME', 'volume'], ['subShow', 'SHOW', 'show']].forEach(([id, label, tab]) => {
+            const on = gameSubTab === tab;
+            drawRetroButton(MENU_UI[id], label, on ? '#2D9B72' : '#7D7458', on ? '#4AC797' : '#998F6E', 1, id);
+          });
+          if (gameSubTab === 'volume') {
             drawVolumePanel();
+          } else if (gameSubTab === 'show') {
+            drawShowPanel();
           } else {
           const gp = MENU_UI.gamePanel;
           drawPanelBox(gp);
@@ -8133,7 +8209,6 @@
         if (st.deco) {
           drawMedalDeco(cx, cy, st);
           drawMedalPremium(cx, cy, st, true);
-          drawPixelText(st.name, cx, cy + 32, 1, '#543847', null, 'center');
         } else {
           drawMedalBody(cx, cy, medalScore);
         }
@@ -8296,6 +8371,8 @@
           DeathAnim.drawProps();
           drawShockwaves();
           Particles.draw();
+
+          if (showOpt.hitbox) drawHitboxes();
 
           if (gameState === STATE.PLAYING || gameState === STATE.PAUSED || gameState === STATE.DYING) {
             drawScoreCounter();
@@ -8809,6 +8886,11 @@
           } else {
             if (pointInRect(cx, cy, MENU_UI.subRules))  return 'subRules';
             if (pointInRect(cx, cy, MENU_UI.subVolume)) return 'subVolume';
+            if (pointInRect(cx, cy, MENU_UI.subShow)) return 'subShow';
+            if (gameSubTab === 'show') {
+              const i = SHOW_ITEMS.findIndex((it, n) => pointInRect(cx, cy, showToggleRect(n)));
+              return i >= 0 ? 'show_' + SHOW_ITEMS[i].id : null;
+            }
             if (gameSubTab === 'volume') return null;
             if (pointInRect(cx, cy, MENU_UI.modePrev))  return 'modePrev';
             if (pointInRect(cx, cy, MENU_UI.modeNext))  return 'modeNext';
@@ -8862,7 +8944,9 @@
             const vi = volSliderAt(cx, cy);
             if (vi >= 0) { volDrag = vi; setVolFromX(vi, cx); return; }
           }
-          if (btn === 'subRules')       { triggerBtnPress(btn); gameSubTab = 'rules'; Sound.playClick(); }
+          if (btn === 'subShow') { triggerBtnPress(btn); gameSubTab = 'show'; Sound.playClick(); }
+          else if (btn && btn.indexOf('show_') === 0) { triggerBtnPress(btn); toggleShow(btn.slice(5)); }
+          else if (btn === 'subRules')       { triggerBtnPress(btn); gameSubTab = 'rules'; Sound.playClick(); }
           else if (btn === 'subVolume') { triggerBtnPress(btn); gameSubTab = 'volume'; Sound.playClick(); }
           else if (btn === 'tabVisual')      { triggerBtnPress(btn); setMenuTab('visual'); }
           else if (btn === 'tabGame')   { triggerBtnPress(btn); setMenuTab('game'); }
@@ -8957,7 +9041,9 @@
         lastTime = timestamp;
 
         update(dt);
+        updateStats(timestamp);
         render();
+        drawStats();
         requestAnimationFrame(gameLoop);
       }
 
