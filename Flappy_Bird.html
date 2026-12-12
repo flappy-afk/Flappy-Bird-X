@@ -105,39 +105,6 @@
       -webkit-user-select: text;
       outline: none;
     }
-    #adm-btn { position: absolute; display: none; left: 6px; top: 4px; z-index: 30; padding: 6px 8px;
-      font: bold 11px monospace; color: #fff; background: #543847; border: 2px solid #F8D828; border-radius: 6px; }
-    #adm-panel { position: absolute; inset: 0; z-index: 40; display: none; overflow-y: auto; padding: 0 10px;
-      background: #DED895; color: #543847; font: bold 13px monospace; touch-action: pan-y; }
-    #adm-panel * { touch-action: manipulation; }
-    #adm-panel header { display: flex; justify-content: space-between; align-items: center; margin: 0 -10px; padding: 8px 10px; background: #543847; color: #F8D828; font-size: 15px; }
-    #adm-panel nav { position: sticky; top: 0; z-index: 2; display: flex; gap: 3px; margin: 0 -10px; padding: 6px; background: #DED895; border-bottom: 2px solid #543847; }
-    #adm-panel nav button { flex: 1; min-width: 0; margin: 0; padding: 8px 0; font-size: 11px; background: #7D7458; }
-    #adm-panel nav button.on, #adm-panel [data-m].on { background: #2D9B72; }
-    #adm-panel .page { display: none; } #adm-panel .page.on { display: block; }
-    #adm-panel section { margin: 10px 0; padding: 8px 10px; background: #F4EFBE; border: 2px solid #543847; border-radius: 8px; }
-    #adm-panel h3 { margin: 0 0 4px; color: #B36B2C; font-size: 12px; text-transform: uppercase; }
-    #adm-panel .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; }
-    #adm-panel .r { flex-wrap: wrap; }
-    #adm-panel small { display: block; font-weight: normal; opacity: .7; font-size: 10px; }
-    #adm-panel input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; width: 40px; height: 22px; border-radius: 11px; border: 2px solid #543847;
-      background: radial-gradient(circle at 9px 9px, #fff 7px, transparent 8px) #9A9168; cursor: pointer; }
-    #adm-panel input[type=checkbox]:checked { background: radial-gradient(circle at 27px 9px, #fff 7px, transparent 8px) #2D9B72; }
-    #adm-panel input[type=range], #adm-panel input[type=file] { width: 100%; accent-color: #E86101; }
-    #adm-panel input[type=number], #adm-panel input[type=password] { width: 100%; padding: 8px; margin: 4px 0; font: inherit; user-select: text; -webkit-user-select: text; }
-    #adm-panel .file { display: block; }
-    #adm-panel button { width: 100%; margin: 3px 0; padding: 9px 4px; font: inherit; color: #fff; background: #E86101; border: 2px solid #543847; border-radius: 6px; cursor: pointer; }
-    #adm-panel button.alt { background: #7D7458; } #adm-panel button.danger { background: #B93A2B; }
-    #adm-panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-    #adm-panel .grid.three { grid-template-columns: 1fr 1fr 1fr; }
-    #adm-panel .item { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid #C9BF7A; }
-    #adm-panel .item span { flex: 1; font-size: 11px; }
-    #adm-panel .item button { width: auto; margin: 0; padding: 5px 6px; font-size: 10px; }
-    #adm-panel footer { position: sticky; bottom: 0; margin: 0 -10px; padding: 4px 10px 8px; background: #DED895; }
-    #adm-panel header #adm-close { width: auto; margin: 0; padding: 4px 10px; }
-    #adm-msg { text-align: center; padding: 2px; } #adm-msg:empty { display: none; }
-    #adm-panel .lock, #adm-panel.locked .body, #adm-panel.locked footer button { display: none; }
-    #adm-panel.locked .lock { display: block; }
   </style>
 </head>
 <body>
@@ -154,88 +121,6 @@
         <path d="M8 5v14l11-7z"/>
       </svg>
     </button>
-
-    <button id="adm-btn" type="button">ADMIN</button>
-    <div id="adm-panel">
-<header><strong>АДМИН-ПАНЕЛЬ</strong><button id="adm-close" type="button" class="">✕</button>
-</header>
-<div class="lock"><p>Пароль администратора</p><input id="adm-pass" type="password"><button id="adm-login" type="button" class="">Войти</button>
-</div>
-<div class="body">
-<nav><button type="button" data-tab="me">Профиль</button><button type="button" data-tab="cheat">Читы</button><button type="button" data-tab="game">Игра</button><button type="button" data-tab="run">Забег</button><button type="button" data-tab="top">Топ</button></nav>
-<div class="page" data-page="me">
-<section><h3>Разработчик</h3>
-<label class="file">Аватарка из галереи<input id="adm-file" type="file" accept="image/*"></label>
-<button id="adm-noavatar" type="button" class="alt">Убрать аватарку</button>
-<label class="row"><span>Галочка разработчика<small>Видна всем в таблице рекордов</small></span><input type="checkbox" data-t="badge"></label>
-</section>
-<section><h3>Админка</h3>
-<button id="adm-reset" type="button" class="alt">Сбросить настройки</button>
-<button id="adm-logout" type="button" class="danger">Выйти из админки</button>
-</section>
-</div>
-<div class="page" data-page="cheat">
-<section><h3>Быстрые пресеты</h3>
-<div class="grid"><button type="button" data-p="normal">Обычная игра</button><button type="button" data-p="farm">Фарм рекорда</button><button type="button" data-p="chill">Расслабон</button><button type="button" data-p="hard">Хардкор</button></div>
-</section>
-<section><h3>Помощь</h3>
-<label class="row"><span>Авто-прохождение</span><input type="checkbox" data-t="auto"></label>
-<label class="row"><span>Режим бога</span><input type="checkbox" data-t="god"></label>
-<label class="row"><span>Авто-рестарт<small>Новый забег после смерти</small></span><input type="checkbox" data-t="autoRestart"></label>
-</section>
-<section><h3>Мир</h3>
-<label class="row"><span>Без труб</span><input type="checkbox" data-t="noPipes"></label>
-<label class="row"><span>Движущиеся трубы</span><input type="checkbox" data-t="moving"></label>
-<label class="row"><span>Хитбоксы</span><input type="checkbox" data-t="hitbox"></label>
-<label class="row"><span>FPS и статистика</span><input type="checkbox" data-t="info"></label>
-</section>
-</div>
-<div class="page" data-page="game">
-<section><h3>Скорость и смерть</h3>
-<div class="row r"><span>Скорость игры</span><b></b><input type="range" data-n="speed" min="0.25" max="10" step="0.25"></div>
-<div class="row r"><span>Автоматическая смерть</span><b></b><input type="range" data-n="autoDeath" min="0" max="500" step="10"></div>
-</section>
-<section><h3>Физика</h3>
-<div class="row r"><span>Гравитация</span><b></b><input type="range" data-n="gravity" min="0.3" max="2" step="0.1"></div>
-<div class="row r"><span>Сила прыжка</span><b></b><input type="range" data-n="jump" min="0.5" max="1.5" step="0.1"></div>
-<div class="row r"><span>Размер птицы</span><b></b><input type="range" data-n="size" min="0.5" max="2" step="0.1"></div>
-</section>
-<section><h3>Трубы и очки</h3>
-<div class="row r"><span>Проём труб</span><b></b><input type="range" data-n="gap" min="0" max="220" step="2"></div>
-<div class="row r"><span>Расстояние</span><b></b><input type="range" data-n="spacing" min="0" max="300" step="10"></div>
-<div class="row r"><span>Очков за трубу</span><b></b><input type="range" data-n="mult" min="1" max="100" step="1"></div>
-</section>
-</div>
-<div class="page" data-page="run">
-<section><h3>Текущий забег</h3>
-<div class="grid"><button id="adm-plus10" type="button" class="">+10 очков</button>
-<button id="adm-plus100" type="button" class="">+100 очков</button>
-<button id="adm-life" type="button" class="">+1 жизнь</button>
-<button id="adm-revive" type="button" class="">Воскресить</button>
-<button id="adm-clear" type="button" class="">Убрать трубы</button>
-<button id="adm-finish" type="button" class="">Завершить</button>
-</div>
-</section>
-<section><h3>Счёт и рекорд</h3>
-<input id="adm-num" type="number" min="0" inputmode="numeric" placeholder="Число">
-<button id="adm-addscore" type="button" class="">Задать счёт в забеге</button>
-<button id="adm-setbest" type="button" class="">Задать рекорд режима</button>
-</section>
-<section><h3>Сохранение</h3>
-<label class="row"><span>Не сохранять рекорд</span><input type="checkbox" data-t="noSave"></label>
-<label class="row"><span>Читерские рекорды в общий топ</span><input type="checkbox" data-t="sendWorld"></label>
-</section>
-</div>
-<div class="page" data-page="top">
-<section><h3>Модерация рекордов</h3>
-<div class="grid three"><button type="button" data-m="easy">EASY</button><button type="button" data-m="normal">NORMAL</button><button type="button" data-m="hard">HARD</button></div>
-<div id="adm-list"><p>Выбери режим</p></div>
-</section>
-</div>
-</div>
-<footer><p id="adm-msg"></p><button id="adm-close2" type="button" class="">Вернуться в игру</button>
-</footer>
-</div>
 
   </div>
 
@@ -409,13 +294,13 @@
         deathNext: { x: 226, y: 312, w: 28,  h: 20 },
 
         // Settings tab panel (MODE, SPEED, EXTRA LIVES, AUTO DEATH)
-        gamePanel:   { x: 24,  y: 150, w: 240, h: 96 },
+        gamePanel:   { x: 24,  y: 150, w: 240, h: 186 },
         modePrev:    { x: 34,  y: 164, w: 28,  h: 20 },
         modeNext:    { x: 226, y: 164, w: 28,  h: 20 },
         speedPrev:   { x: 34,  y: 209, w: 28,  h: 20 },
         speedNext:   { x: 226, y: 209, w: 28,  h: 20 },
-        livesPrev:   { x: 34,  y: 209, w: 28,  h: 20 },
-        livesNext:   { x: 226, y: 209, w: 28,  h: 20 },
+        livesPrev:   { x: 34,  y: 254, w: 28,  h: 20 },
+        livesNext:   { x: 226, y: 254, w: 28,  h: 20 },
         autoDeathPrev: { x: 34,  y: 299, w: 28,  h: 20 },
         autoDeathNext: { x: 226, y: 299, w: 28,  h: 20 },
 
@@ -2570,35 +2455,10 @@
       let currentTrailIndex = Storage.getInt(STORAGE_KEYS.TRAIL, 0, 0, TRAILS.length - 1);
       let currentDeathIndex = Storage.getInt(STORAGE_KEYS.DEATH, 0, 0, DEATH_FX.length - 1);
       let currentModeIndex  = Storage.getInt(STORAGE_KEYS.MODE,  3, 0, MODES.length - 1);
-      let currentSpeedIndex = 1; // speed is now set only in the admin panel
+      let currentSpeedIndex = Storage.getInt(STORAGE_KEYS.SPEED, 1, 0, SPEEDS.length - 1);
       let extraLivesSetting = Storage.getInt(STORAGE_KEYS.LIVES, 0, 0, MAX_EXTRA_LIVES);
       let autoDeathIndex = Storage.getInt(STORAGE_KEYS.AUTODEATH, 0, 0, AUTO_DEATH_VALUES.length - 1);
       let runExtraLives = 0, livesLeft = 0, livesUsed = 0, invulnTimer = 0;
-
-      // ---- ADMIN state ----
-      const ADM_DEFAULT = { auto: false, god: false, noSave: false, sendWorld: false, badge: false,
-        noPipes: false, hitbox: false, moving: false, autoRestart: false, info: false, size: 1, autoDeath: 0, speed: 1, gravity: 1, jump: 1, gap: 0, spacing: 0, mult: 1 };
-      const adm = Object.assign({}, ADM_DEFAULT, Storage.getJSON('flappy_admin_v1', null) || {});
-      let admAvatar = null;
-      (function () {
-        let url = null;
-        try { url = localStorage.getItem('flappy_admin_avatar_v1'); } catch (_) {}
-        if (url) { admAvatar = new Image(); admAvatar.src = url; }
-      })();
-      let admFps = 60, runDirty = false, runStartBest = 0, admReadyTimer = 0;
-      function admCheating() {
-        return adm.auto || adm.god || adm.noPipes || adm.speed !== 1 || adm.gravity !== 1 ||
-          adm.jump !== 1 || adm.size !== 1 || adm.moving || adm.gap > 0 || adm.spacing > 0 || adm.mult !== 1;
-      }
-      function admSaveBest() {
-        const m = getCurrentMode();
-        if (adm.noSave || !m.saveBest || runExtraLives !== 0) return;
-        if (score > bestScore) {
-          bestScore = score;
-          Storage.set(bestKey(m), bestScore);
-        }
-        isNewBest = score > runStartBest;
-      }
 
       let score = 0;
       function bestKey(mode) { return 'flappy_bird_best_' + mode.id + '_v2'; }
@@ -4056,9 +3916,6 @@
         score = 0;
         displayScore = 0;
         isNewBest = false;
-        runDirty = admCheating();
-        runStartBest = bestScore;
-        admReadyTimer = 0;
         runExtraLives = extraLivesSetting;
         livesLeft = runExtraLives;
         livesUsed = 0;
@@ -4077,7 +3934,7 @@
       }
 
       function spawnPipe() {
-        const gap = adm.gap || getCurrentMode().gap;
+        const gap = getCurrentMode().gap;
         const maxTop = GROUND_Y - gap - 54;
         const topH = Math.floor(PIPE_MIN_TOP + Math.random() * Math.max(10, maxTop - PIPE_MIN_TOP));
         pipes.push({
@@ -4091,13 +3948,13 @@
       function triggerFlap() {
         if (gameState === STATE.READY) {
           gameState = STATE.PLAYING;
-          pipeSpawnDist = (adm.spacing || getCurrentMode().spacing) * 0.45;
+          pipeSpawnDist = getCurrentMode().spacing * 0.45;
           syncHudButtons();
         } else if (gameState !== STATE.PLAYING) {
           return;
         }
 
-        bird.vy = FLAP_VELOCITY * adm.jump;
+        bird.vy = FLAP_VELOCITY;
         bird.rotation = -25 * (Math.PI / 180);
         bird.thrusterTimer = 0.16;
         Particles.spawnFlap(bird.x, bird.y);
@@ -4119,7 +3976,11 @@
         displayScore = 0;
         syncHudButtons();
 
-        admSaveBest();
+        if (getCurrentMode().saveBest && runExtraLives === 0 && score > bestScore) {
+          bestScore = score;
+          isNewBest = true;
+          Storage.set(bestKey(getCurrentMode()), bestScore);
+        }
         onRunFinished();
 
         sparkles = [];
@@ -4197,14 +4058,7 @@
         if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
         const worldSpeed = SCROLL_SPEED * mode.speedMul;
 
-        if (admCheating()) runDirty = true;
-        const god = mode.id === 'god' || adm.god || adm.auto;
-        if (adm.auto) {
-          const next = pipes.find((p) => p.x + PIPE_W > bird.x - 12);
-          const ty = next ? next.topH + next.gap * 0.5 : GROUND_Y * 0.5;
-          const ny = bird.y + (ty - bird.y) * Math.min(1, dt * 12);
-          bird.vy = dt > 0 ? (ny - bird.y) / dt : 0;
-        } else if (mode.id === 'auto') {
+        if (mode.id === 'auto') {
           let nextPipe = null;
           for (let i = 0; i < pipes.length; i++) {
             if (pipes[i].x + PIPE_W > bird.x - 10) {
@@ -4225,7 +4079,7 @@
         cityOffset   = (cityOffset   + worldSpeed * 0.25 * dt) % VIRTUAL_W;
         bushOffset   = (bushOffset   + worldSpeed * 0.45 * dt) % VIRTUAL_W;
 
-        if (!adm.auto) bird.vy = Math.min(MAX_FALL_SPEED, bird.vy + GRAVITY * adm.gravity * dt);
+        bird.vy = Math.min(MAX_FALL_SPEED, bird.vy + GRAVITY * dt);
         bird.y += bird.vy * dt;
 
         if (bird.y < 12) {
@@ -4249,45 +4103,40 @@
         updateTrail(dt, mode.speedMul);
 
         pipeSpawnDist += worldSpeed * dt;
-        const spacing = adm.spacing || mode.spacing;
-        if (pipeSpawnDist >= spacing) {
-          pipeSpawnDist %= spacing;
-          if (!adm.noPipes) spawnPipe();
+        if (pipeSpawnDist >= mode.spacing) {
+          pipeSpawnDist -= mode.spacing;
+          spawnPipe();
         }
 
         for (let i = pipes.length - 1; i >= 0; i--) {
           const p = pipes[i];
           p.x -= worldSpeed * dt;
-          if (adm.moving) {
-            if (p.base === undefined) { p.base = p.topH; p.ph = Math.random() * 6.28; }
-            p.topH = Math.max(30, Math.min(GROUND_Y - p.gap - 30, p.base + Math.sin(timeElapsed * 2 + p.ph) * 34));
-          }
 
           if (!p.scored && p.x + PIPE_W / 2 < bird.x) {
             p.scored = true;
-            score += adm.mult;
+            score++;
             scorePopTimer = 0.18;
-            if (Math.floor(score / 10) > Math.floor((score - adm.mult) / 10)) {
+            if (score % 10 === 0) {
               Particles.spawnMilestone(VIRTUAL_W / 2, 56);
               Sound.playMilestone();
             } else {
               Sound.playScore();
             }
-            const autoDeathAt = adm.autoDeath;
+            const autoDeathAt = AUTO_DEATH_VALUES[autoDeathIndex];
             if (autoDeathAt > 0 && score >= autoDeathAt) {
               triggerDeath(false);
               return false;
             }
           }
 
-          if (!god) {
+          if (mode.id !== 'god') {
             const bottomY = p.topH + p.gap;
             const hitTop = checkCircleRectCollision(
-              bird.x, bird.y, BIRD_HIT_RADIUS * adm.size,
+              bird.x, bird.y, BIRD_HIT_RADIUS,
               p.x, -200, PIPE_W, p.topH + 200
             );
             const hitBottom = checkCircleRectCollision(
-              bird.x, bird.y, BIRD_HIT_RADIUS * adm.size,
+              bird.x, bird.y, BIRD_HIT_RADIUS,
               p.x, bottomY, PIPE_W, GROUND_Y - bottomY
             );
 
@@ -4305,7 +4154,7 @@
         }
 
         if (bird.y + 11 >= GROUND_Y) {
-          if (god) {
+          if (mode.id === 'god') {
             bird.y = GROUND_Y - 12;
             bird.vy = -180;
           } else if (invulnTimer > 0) {
@@ -4421,12 +4270,11 @@
           bird.flapTimer += dt * 9;
           bird.frameIndex = FLAP_SEQUENCE[Math.floor(bird.flapTimer) % FLAP_SEQUENCE.length];
           updateTrail(dt, 1.0);
-          if (adm.auto && !admPanelOpen() && (admReadyTimer += dt) > 0.6) triggerFlap();
           return;
         }
 
         if (gameState === STATE.PLAYING) {
-          const simDt = dt * getCurrentSpeed().value * adm.speed;
+          const simDt = dt * getCurrentSpeed().value;
           const steps = Math.max(1, Math.ceil(simDt / 0.016));
           const stepDt = simDt / steps;
           for (let s = 0; s < steps; s++) {
@@ -7922,7 +7770,9 @@
 
           const gameRows = [
             ['MODE',        'mode',      MODES[currentModeIndex].name,   MODES.length,  currentModeIndex],
+            ['SPEED',       'speed',     SPEEDS[currentSpeedIndex].name, SPEEDS.length, currentSpeedIndex],
             ['EXTRA LIVES', 'lives',     extraLivesSetting === 0 ? '-' : String(extraLivesSetting), MAX_EXTRA_LIVES + 1, extraLivesSetting],
+            ['AUTO DEATH',  'autoDeath', AUTO_DEATH_VALUES[autoDeathIndex] === 0 ? '-' : String(AUTO_DEATH_VALUES[autoDeathIndex]), AUTO_DEATH_VALUES.length, autoDeathIndex]
           ];
           gameRows.forEach((r, i) => {
             const ry = gp.y + 4 + i * 45;
@@ -8214,7 +8064,7 @@
         drawPixelText(getCurrentMode().name, cardX + 18, cardY + 128, 2, '#FFFFFF', '#543847', 'left');
 
         drawPixelText('SPEED', cardX + cardW - 18, cardY + 114, 1, '#C47B3B', null, 'right');
-        drawPixelText((Number.isInteger(adm.speed) ? adm.speed.toFixed(1) : String(adm.speed)) + 'X', cardX + cardW - 18, cardY + 128, 2, '#FFFFFF', '#543847', 'right');
+        drawPixelText(getCurrentSpeed().name, cardX + cardW - 18, cardY + 128, 2, '#FFFFFF', '#543847', 'right');
 
         if (gameOverTimer >= 0.4) {
           const btnAlpha = Math.min(1, (gameOverTimer - 0.4) / 0.18);
@@ -8266,12 +8116,7 @@
           Particles.draw();
         } else {
           drawTrail();
-          ctx.save();
-          ctx.translate(bird.x, bird.y);
-          ctx.scale(adm.size, adm.size);
-          ctx.translate(-bird.x, -bird.y);
           drawBird();
-          ctx.restore();
           DeathAnim.drawProps();
           drawShockwaves();
           Particles.draw();
@@ -8288,20 +8133,6 @@
           } else if (gameState === STATE.GAME_OVER) {
             drawGameOverOverlay();
           }
-        }
-
-        if (adm.hitbox && gameState !== STATE.MENU) {
-          ctx.strokeStyle = '#FF0040';
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(bird.x, bird.y, BIRD_HIT_RADIUS * adm.size, 0, Math.PI * 2); ctx.stroke();
-          for (const p of pipes) {
-            ctx.strokeRect(p.x, 0, PIPE_W, p.topH);
-            ctx.strokeRect(p.x, p.topH + p.gap, PIPE_W, GROUND_Y - p.topH - p.gap);
-          }
-        }
-
-        if (adm.info) {
-          drawPixelText('FPS ' + admFps + '  PIPES ' + pipes.length + '  X' + adm.speed, 6, VIRTUAL_H - 12, 1, '#FFFFFF', '#543847', 'left');
         }
 
         ctx.restore();
@@ -8404,9 +8235,7 @@
 
       function onRunFinished() {
         const m = getCurrentMode();
-        if (!m.saveBest || runExtraLives !== 0 || adm.noSave) return;
-        const clean = !runDirty && getCurrentSpeed().value === 1.0;
-        if (!clean && !adm.sendWorld) return;
+        if (!m.saveBest || runExtraLives !== 0 || getCurrentSpeed().value !== 1.0) return;
         if (score > getWorldBest(m.id)) {
           Storage.set(PF_KEYS.WBEST + m.id, score);
           setPending(true);
@@ -8474,9 +8303,7 @@
               skin: skinIdOk(r.skin) ? r.skin : 'classic',
               bg: bgOk(r.bg) ? r.bg : 'gray',
               score: Math.max(0, r.score | 0),
-              me: !!r.me,
-              dev: r.dev === true,
-              avatar: typeof r.avatar === 'string' && r.avatar.startsWith('data:image/jpeg;base64,') ? r.avatar : null
+              me: !!r.me
             }));
             const me = (d.me && typeof d.me === 'object' && (d.me.rank | 0) > 0) ? { rank: d.me.rank | 0, score: d.me.score | 0 } : null;
             World.rows = rows;
@@ -8585,18 +8412,11 @@
         ctx.restore();
       }
 
-      function drawAvatar(x, y, size, skinId, bgId, pic) {
+      function drawAvatar(x, y, size, skinId, bgId) {
         ctx.fillStyle = '#543847';
         ctx.fillRect(x, y, size, size);
         ctx.fillStyle = bgColor(bgId);
         ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
-        if (pic && pic.complete && pic.naturalWidth) {
-          ctx.save();
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(pic, x + 2, y + 2, size - 4, size - 4);
-          ctx.restore();
-          return;
-        }
         const sd = SKIN_SPRITES[skinId] || SKIN_SPRITES.classic;
         const sp = sd.frames[1] || sd.frames[0];
         const k = size >= 48 ? 1 : 0.5;
@@ -8614,7 +8434,7 @@
         drawPanelBox(P.panel);
 
         // Avatar + nickname
-        drawAvatar(36, 56, 60, profile.skin, profile.bg, admAvatar);
+        drawAvatar(36, 56, 60, profile.skin, profile.bg);
         const f = P.nickField;
         drawPixelText('NICKNAME', f.x, 57, 1, '#B36B2C', null, 'left');
         ctx.fillStyle = '#543847'; ctx.fillRect(f.x, f.y, f.w, f.h);
@@ -8623,7 +8443,6 @@
           const big = profile.nick.length <= 9;
           drawPixelText(profile.nick, f.x + f.w / 2, f.y + (big ? 5 : 8), big ? 2 : 1, '#FFFFFF', '#543847', 'center');
         }
-        if (adm.badge) drawDevBadge(f.x + f.w - 8, 60);
         drawPixelText('TAP TO EDIT', f.x + f.w / 2, f.y + f.h + 7, 1, '#B5AA64', null, 'center');
 
         ctx.fillStyle = '#C9BF7A'; ctx.fillRect(P.panel.x + 14, 124, P.panel.w - 28, 2);
@@ -8696,9 +8515,8 @@
             }
             const rc = r.rank === 1 ? '#E0A800' : (r.rank === 2 ? '#8F9AA0' : (r.rank === 3 ? '#B0662A' : '#543847'));
             drawPixelText(String(r.rank), P.x + 12, y + 7, 2, rc, null, 'left');
-            drawAvatar(P.x + 38, y + 2, 24, r.skin, r.bg, serverAvatar(r.avatar));
+            drawAvatar(P.x + 38, y + 2, 24, r.skin, r.bg);
             drawPixelText(r.nick, P.x + 68, y + 11, 1, '#543847', null, 'left');
-            if (r.dev) drawDevBadge(P.x + 68 + r.nick.length * 6 + 6, y + 14);
             drawPixelText(String(r.score), P.x + P.w - 40, y + 7, 2, '#FFFFFF', '#543847', 'right');
             drawRecordMedal(P.x + P.w - 22, y + 13, r.score, false);
           });
@@ -8775,8 +8593,12 @@
             if (gameSubTab === 'volume') return null;
             if (pointInRect(cx, cy, MENU_UI.modePrev))  return 'modePrev';
             if (pointInRect(cx, cy, MENU_UI.modeNext))  return 'modeNext';
+            if (pointInRect(cx, cy, MENU_UI.speedPrev)) return 'speedPrev';
+            if (pointInRect(cx, cy, MENU_UI.speedNext)) return 'speedNext';
             if (pointInRect(cx, cy, MENU_UI.livesPrev)) return 'livesPrev';
             if (pointInRect(cx, cy, MENU_UI.livesNext)) return 'livesNext';
+            if (pointInRect(cx, cy, MENU_UI.autoDeathPrev)) return 'autoDeathPrev';
+            if (pointInRect(cx, cy, MENU_UI.autoDeathNext)) return 'autoDeathNext';
           }
         } else if (gameState === STATE.PAUSED) {
           if (pointInRect(cx, cy, PAUSE_UI.resumeBtn)) return 'pauseResume';
@@ -8836,15 +8658,19 @@
           else if (btn === 'deathNext') { triggerBtnPress(btn); cycleDeath(1); }
           else if (btn === 'modePrev')  { triggerBtnPress(btn); cycleMode(-1); }
           else if (btn === 'modeNext')  { triggerBtnPress(btn); cycleMode(1); }
+          else if (btn === 'speedPrev') { triggerBtnPress(btn); cycleSpeed(-1); }
+          else if (btn === 'speedNext') { triggerBtnPress(btn); cycleSpeed(1); }
           else if (btn === 'livesPrev') { triggerBtnPress(btn); cycleLives(-1); }
           else if (btn === 'livesNext') { triggerBtnPress(btn); cycleLives(1); }
+          else if (btn === 'autoDeathPrev') { triggerBtnPress(btn); cycleAutoDeath(-1); }
+          else if (btn === 'autoDeathNext') { triggerBtnPress(btn); cycleAutoDeath(1); }
           else if (btn === 'profileBtn') { triggerBtnPress(btn); openProfile(); }
           else if (btn === 'worldBtn')   { triggerBtnPress(btn); openWorld(); }
           else if (btn === 'playBtn')   { triggerBtnPress(btn); Sound.playSwoosh(); startReady(); }
           return;
         }
 
-        if (gameState === STATE.READY || (gameState === STATE.PLAYING && getCurrentMode().id !== 'auto' && !adm.auto)) {
+        if (gameState === STATE.READY || (gameState === STATE.PLAYING && getCurrentMode().id !== 'auto')) {
           triggerFlap();
           return;
         }
@@ -8896,268 +8722,6 @@
       });
 
       // =========================================================================
-      // 11b. ADMIN PANEL
-      // =========================================================================
-      let admPass = '';
-      try { admPass = localStorage.getItem('flappy_admin_pass_v2') || ''; } catch (_) {}
-      let admUnlocked = !!admPass;
-
-      function admApi(path, body, pass) {
-        return fetch(SERVER_URL + path, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Player': playerToken, 'X-Admin': pass || admPass },
-          body: JSON.stringify(body)
-        }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
-      }
-      // The player row must exist on the server first, so sync before sending
-      function admPublish(body) {
-        syncProfile()
-          .then((ok) => { if (!ok) throw new Error('offline'); return admApi('/api/admin/profile', body); })
-          .then(() => { World.cache = {}; admMsg('Сохранено на сервере'); })
-          .catch(() => admMsg('Сервер не принял изменения'));
-      }
-
-      const avatarCache = new Map();
-      function serverAvatar(url) {
-        if (!url) return null;
-        if (!avatarCache.has(url)) { const i = new Image(); i.src = url; avatarCache.set(url, i); }
-        return avatarCache.get(url);
-      }
-
-      function drawDevBadge(x, y) {
-        ctx.fillStyle = '#1D9BF0';
-        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        [[-3, 0], [-2, 1], [-1, 2], [0, 1], [1, 0], [2, -1], [3, -2]].forEach((p) => ctx.fillRect(x + p[0] - 0.5, y + p[1] - 1, 2, 2));
-      }
-
-      const box = document.getElementById('game-container');
-      const panel = document.getElementById('adm-panel');
-      const admBtn = document.getElementById('adm-btn');
-      const $ = (id) => document.getElementById(id);
-      function admPanelOpen() { return panel.style.display === 'block'; }
-      function admSave() { Storage.set('flappy_admin_v1', JSON.stringify(adm)); if (admCheating()) runDirty = true; }
-      function admMsg(t) { $('adm-msg').textContent = t; }
-
-      function admOpen() {
-        if (!admUnlocked) return;
-        commitNick();
-        admShownAt = Date.now();
-        if (gameState === STATE.PLAYING) togglePause(true);
-        panel.style.display = 'block';
-        admMsg('');
-      }
-      function admClose() { panel.style.display = 'none'; admReadyTimer = 0; }
-
-      // 5 taps in the top-left corner of the menu -> password
-      let taps = 0, tapTime = 0, admShownAt = 0;
-      // 'click' fires after the finger is lifted, so the same tap can't hit the panel's close button
-      canvas.addEventListener('click', (e) => {
-        const p = getCanvasPoint(e);
-        if (gameState !== STATE.MENU || p.x > 60 || p.y > 40) return;
-        const now = Date.now();
-        taps = now - tapTime < 700 ? taps + 1 : 1;
-        tapTime = now;
-        if (taps < 5) return;
-        taps = 0;
-        if (!admUnlocked) {
-          panel.classList.add('locked');
-          panel.style.display = 'block';
-          admShownAt = Date.now();
-          admMsg('');
-        } else admOpen();
-      });
-      function admLogin() {
-        const pass = $('adm-pass').value;
-        admMsg('Проверка...');
-        admApi('/api/admin/login', {}, pass).then(() => {
-          admPass = pass;
-          admUnlocked = true;
-          Storage.set('flappy_admin_pass_v2', pass);
-          $('adm-pass').value = '';
-          panel.classList.remove('locked');
-          admBtn.style.display = 'block';
-          admMsg('');
-        }).catch((e) => admMsg(e.message === '403' ? 'Неверный пароль' : 'Нет связи с сервером'));
-      }
-      $('adm-login').onclick = admLogin;
-      $('adm-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') admLogin(); });
-      if (admUnlocked) admBtn.style.display = 'block';
-      admBtn.onclick = admOpen;
-      $('adm-close').onclick = () => { if (Date.now() - admShownAt >= 800) admClose(); }; // ignores the opening tap
-      $('adm-close2').onclick = admClose;
-
-      function admRefresh() {
-        panel.querySelectorAll('[data-t]').forEach((el) => { el.checked = !!adm[el.dataset.t]; });
-        panel.querySelectorAll('[data-n]').forEach((el) => {
-          el.value = adm[el.dataset.n];
-          const k = el.dataset.n, v = adm[k];
-          el.previousElementSibling.textContent =
-            k === 'gap' || k === 'spacing' ? (v || 'авто') : k === 'autoDeath' ? (v || 'выкл') : k === 'mult' ? v : v + 'x';
-        });
-      }
-      panel.querySelectorAll('[data-t]').forEach((el) => { el.onchange = () => {
-        adm[el.dataset.t] = el.checked; admSave();
-        if (el.dataset.t === 'badge') admPublish({ badge: el.checked });
-      }; });
-      panel.querySelectorAll('[data-n]').forEach((el) => { el.oninput = () => { adm[el.dataset.n] = Number(el.value); admSave(); admRefresh(); }; });
-      admRefresh();
-
-      function admTab(name) {
-        panel.querySelectorAll('[data-tab]').forEach((el) => el.classList.toggle('on', el.dataset.tab === name));
-        panel.querySelectorAll('[data-page]').forEach((el) => el.classList.toggle('on', el.dataset.page === name));
-        panel.scrollTop = 0;
-        admMsg('');
-      }
-      panel.querySelectorAll('[data-tab]').forEach((el) => { el.onclick = () => admTab(el.dataset.tab); });
-      admTab('me');
-
-      const PRESETS = {
-        normal: {},
-        farm: { auto: true, speed: 10 },
-        chill: { speed: 0.75, gravity: 0.7, gap: 150 },
-        hard: { moving: true, gap: 80, speed: 1.25 }
-      };
-      panel.querySelectorAll('[data-p]').forEach((el) => {
-        el.onclick = () => {
-          Object.assign(adm, ADM_DEFAULT, { badge: adm.badge, sendWorld: adm.sendWorld, noSave: adm.noSave }, PRESETS[el.dataset.p]);
-          admSave(); admRefresh(); admMsg('Пресет: ' + el.textContent);
-        };
-      });
-
-      function addScore(n) {
-        if (!inRun() && gameState !== STATE.READY) { admMsg('Сначала начни забег'); return; }
-        score += n; runDirty = true;
-        admMsg('Счёт: ' + score);
-      }
-      $('adm-plus10').onclick = () => addScore(10);
-      $('adm-plus100').onclick = () => addScore(100);
-      $('adm-life').onclick = () => {
-        if (!inRun() && gameState !== STATE.READY) { admMsg('Сначала начни забег'); return; }
-        if (livesLeft >= MAX_EXTRA_LIVES) { admMsg('Максимум жизней'); return; }
-        livesLeft++; runExtraLives = Math.max(runExtraLives, livesLeft); runDirty = true;
-        admMsg('Жизней: ' + livesLeft + ' (рекорд не сохранится)');
-      };
-      $('adm-revive').onclick = () => {
-        if (gameState !== STATE.GAME_OVER) { admMsg('Воскресить можно после смерти'); return; }
-        gameState = STATE.READY;
-        birdGone = false;
-        DeathAnim.reset();
-        bird.x = BIRD_X; bird.y = BIRD_START_Y; bird.vy = 0; bird.rotation = 0;
-        pipes = []; shockwaves = []; trailPoints = []; flashAlpha = 0; shakeTimer = 0;
-        Particles.clear();
-        runDirty = true;
-        syncHudButtons();
-        admClose();
-      };
-
-      // ---- Moderation of the world records ----
-      let modMode = 'normal';
-      function modLoad(mode) {
-        modMode = mode;
-        panel.querySelectorAll('[data-m]').forEach((el) => el.classList.toggle('on', el.dataset.m === mode));
-        const list = $('adm-list');
-        list.textContent = 'Загрузка...';
-        admApi('/api/admin/records', { mode: mode }).then((d) => {
-          if (mode !== modMode) return;
-          list.textContent = d.rows.length ? '' : 'Рекордов нет';
-          d.rows.forEach((r, i) => {
-            const item = document.createElement('div');
-            item.className = 'item';
-            const name = document.createElement('span');
-            name.textContent = (i + 1) + '. ' + r.nick + ' — ' + r.score + (r.banned ? ' (бан)' : '');
-            item.appendChild(name);
-            [['delete', 'Удалить'], r.banned ? ['unban', 'Разбан'] : ['ban', 'Бан']].forEach(([action, label]) => {
-              const b = document.createElement('button');
-              b.type = 'button';
-              b.className = action === 'unban' ? 'alt' : 'danger';
-              b.textContent = label;
-              b.onclick = () => {
-                if (b.textContent !== 'Точно?') {
-                  b.textContent = 'Точно?';
-                  setTimeout(() => { b.textContent = label; }, 2500);
-                  return;
-                }
-                admApi('/api/admin/moderate', { action: action, id: r.id, mode: mode })
-                  .then(() => { World.cache = {}; modLoad(mode); })
-                  .catch(() => admMsg('Не получилось'));
-              };
-              item.appendChild(b);
-            });
-            list.appendChild(item);
-          });
-        }).catch(() => { list.textContent = 'Нет связи или сервер не обновлён'; });
-      }
-      panel.querySelectorAll('[data-m]').forEach((el) => { el.onclick = () => modLoad(el.dataset.m); });
-
-      $('adm-file').onchange = (e) => {
-        const file = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas');
-          c.width = c.height = 112;
-          const g = c.getContext('2d');
-          const m = Math.min(img.width, img.height);
-          g.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 112, 112);
-          const data = c.toDataURL('image/jpeg', 0.85);
-          admAvatar = new Image();
-          admAvatar.src = data;
-          Storage.set('flappy_admin_avatar_v1', data);
-          URL.revokeObjectURL(url);
-          admPublish({ avatar: data });
-        };
-        img.onerror = () => { URL.revokeObjectURL(url); admMsg('Не удалось открыть картинку'); };
-        img.src = url;
-      };
-      $('adm-noavatar').onclick = () => {
-        admAvatar = null;
-        try { localStorage.removeItem('flappy_admin_avatar_v1'); } catch (_) {}
-        admPublish({ avatar: null });
-      };
-
-      function inRun() { return gameState === STATE.PLAYING || gameState === STATE.PAUSED; }
-      $('adm-addscore').onclick = () => {
-        if (!inRun()) { admMsg('Сначала начни забег'); return; }
-        const n = Math.max(0, parseInt($('adm-num').value, 10) || 0);
-        score = n; runDirty = true;
-        admMsg('Счёт: ' + n);
-      };
-      $('adm-setbest').onclick = () => {
-        const m = getCurrentMode();
-        const n = Math.max(0, parseInt($('adm-num').value, 10) || 0);
-        if (!m.saveBest) { admMsg('Выбери режим EASY, NORMAL или HARD'); return; }
-        bestScore = n;
-        Storage.set(bestKey(m), n);
-        if (adm.sendWorld && !adm.noSave) {
-          Storage.set(PF_KEYS.WBEST + m.id, n);
-          setPending(true);
-          syncProfile();
-        }
-        refreshProfileBests();
-        admMsg('Рекорд ' + m.name + ': ' + n);
-      };
-      $('adm-finish').onclick = () => {
-        if (!inRun()) { admMsg('Сейчас нет забега'); return; }
-        admClose();
-        gameState = STATE.PLAYING;
-        triggerDeath(false);
-      };
-      $('adm-clear').onclick = () => { pipes = []; admMsg('Трубы убраны'); };
-      $('adm-reset').onclick = () => { Object.assign(adm, ADM_DEFAULT); admSave(); admRefresh(); admMsg('Настройки сброшены'); admPublish({ badge: false }); };
-      $('adm-logout').onclick = () => {
-        Object.assign(adm, ADM_DEFAULT); admSave(); admRefresh();
-        admUnlocked = false;
-        try { localStorage.removeItem('flappy_admin_pass_v2'); admPass = ''; } catch (_) {}
-        admBtn.style.display = 'none';
-        panel.classList.add('locked');
-        admClose();
-      };
-      if (!admUnlocked) { Object.assign(adm, ADM_DEFAULT); panel.classList.add('locked'); }
-
-      // =========================================================================
       // 12. MAIN DELTA-TIME GAME LOOP
       // =========================================================================
       let lastTime = 0;
@@ -9167,9 +8731,7 @@
         const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
         lastTime = timestamp;
 
-        if (dt > 0) admFps = Math.round(admFps * 0.95 + 0.05 / dt);
         update(dt);
-        if (adm.autoRestart && gameState === STATE.GAME_OVER && gameOverTimer > 1.5 && !admPanelOpen()) startReady();
         render();
         requestAnimationFrame(gameLoop);
       }
