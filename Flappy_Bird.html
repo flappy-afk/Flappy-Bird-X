@@ -239,6 +239,7 @@
         { id: 'auto',   name: 'AUTO',     saveBest: false, gap: 100, spacing: 170, speedMul: 1.0 },
         { id: 'god',    name: 'GOD MODE', saveBest: false, gap: 100, spacing: 170, speedMul: 1.0 },
         { id: 'moving', name: 'MOVING',   saveBest: true,  gap: 112, spacing: 180, speedMul: 1.0, move: true },
+        { id: 'random', name: 'RANDOM',   saveBest: true,  gap: 100, spacing: 176, speedMul: 1.0, random: true },
         { id: 'easy',   name: 'EASY',     saveBest: true , gap: 128, spacing: 195, speedMul: 0.88 },
         { id: 'normal', name: 'NORMAL',   saveBest: true,  gap: 100, spacing: 170, speedMul: 1.0 },
         { id: 'hard',   name: 'HARD',     saveBest: true,  gap: 82,  spacing: 152, speedMul: 1.15 }
@@ -2533,6 +2534,8 @@
       let stormBoltX = 140;
 
       let pipes = [];
+      // RANDOM mode: the kind of the next pipe is chosen one pipe ahead so the spacing can fit both
+      let randNextKind = null, randNextSpacing = 0;
       let pipeSpawnDist = 0;
 
       const TRAIL_PALETTES = {
@@ -3919,6 +3922,8 @@
         birdGone = false;
         pipes = [];
         pipeSpawnDist = 0;
+        randNextKind = null;
+        randNextSpacing = 0;
         score = 0;
         flashAlpha = 0;
         shakeTimer = 0;
@@ -3948,6 +3953,8 @@
 
         pipes = [];
         pipeSpawnDist = 0;
+        randNextKind = null;
+        randNextSpacing = 0;
         score = 0;
         displayScore = 0;
         isNewBest = false;
@@ -3968,7 +3975,85 @@
         syncHudButtons();
       }
 
+      // ---- RANDOM mode: every pipe is a random kind (basic or a mix of features) ----
+      //  gap size      : easy 128 / normal 100 / hard 82
+      //  amp, freq     : the gap swings up and down
+      //  gapAmp, gFreq : the gap itself opens and closes (cyan rims)
+      //  vMul          : the pipe flies in faster than the world (red rims, white streaks)
+      //  tough         : never two tough pipes in a row
+      const RANDOM_KINDS = [
+        { id: 'normal',     w: 14, gap: 100 },
+        { id: 'easy',       w: 10, gap: 128 },
+        { id: 'hard',       w: 10, gap: 82, tough: true },
+        { id: 'moving',     w: 10, gap: 112, amp: [30, 48], freq: [1.6, 2.3] },
+        { id: 'easymove',   w: 8,  gap: 126, amp: [30, 46], freq: [1.3, 1.9] },
+        { id: 'hardmove',   w: 9,  gap: 82,  amp: [20, 30], freq: [1.4, 2.0], tough: true },
+        { id: 'swing',      w: 5,  gap: 94,  amp: [22, 32], freq: [2.4, 3.0], tough: true },
+        { id: 'drift',      w: 6,  gap: 108, amp: [50, 62], freq: [0.8, 1.2] },
+        { id: 'breath',     w: 7,  gap: 108, gapAmp: 22, gFreq: [1.6, 2.2] },
+        { id: 'hardbreath', w: 5,  gap: 98,  gapAmp: 14, gFreq: [1.8, 2.4], tough: true },
+        { id: 'breathmove', w: 5,  gap: 112, gapAmp: 16, gFreq: [1.5, 2.0], amp: [24, 34], freq: [1.3, 1.9] },
+        { id: 'rush',       w: 5,  gap: 108, vMul: 1.3, tough: true },
+        { id: 'rushhard',   w: 4,  gap: 90,  vMul: 1.25, tough: true },
+        { id: 'rushmove',   w: 4,  gap: 108, vMul: 1.25, amp: [20, 30], freq: [1.5, 2.0], tough: true }
+      ];
+      const RANDOM_TOUGH = {};
+      RANDOM_KINDS.forEach((k) => { if (k.tough) RANDOM_TOUGH[k.id] = 1; });
+      function randIn(r) { return r[0] + Math.random() * (r[1] - r[0]); }
+      function pickRandomKind(prevId) {
+        let total = 0;
+        for (const k of RANDOM_KINDS) total += k.w;
+        for (let t = 0; t < 8; t++) {
+          let r = Math.random() * total, pick = RANDOM_KINDS[0];
+          for (const k of RANDOM_KINDS) { r -= k.w; if (r < 0) { pick = k; break; } }
+          // no two tough pipes in a row
+          if (!(RANDOM_TOUGH[prevId] && RANDOM_TOUGH[pick.id])) return pick;
+        }
+        return RANDOM_KINDS[0];
+      }
+      function spawnRandomPipe() {
+        const prev = pipes.length ? pipes[pipes.length - 1] : null;
+        const k = randNextKind || (prev ? pickRandomKind(prev.kind) : RANDOM_KINDS[0]); // first pipe is always plain
+        const nk = pickRandomKind(k.id);
+        randNextKind = nk;
+        // distance to the next pipe; a rush pipe closes in on the one before it, so give it more room
+        randNextSpacing = 172 + Math.random() * 26 + (nk.vMul > 1 ? 34 : 0) + ((k.tough || nk.tough) ? 6 : 0);
+
+        const amp = k.amp ? randIn(k.amp) : 0;
+        const gapAmp = k.gapAmp || 0;
+        const half = (k.gap + gapAmp) / 2;
+        const lo = PIPE_MIN_TOP + amp + half;
+        const hi = Math.max(lo + 10, GROUND_Y - 54 - amp - half);
+        let center = lo + Math.random() * (hi - lo);
+        // keep the jump between two neighbouring gaps humanly possible
+        if (prev) center = Math.max(prev.center - 120, Math.min(prev.center + 120, center));
+        center = Math.max(lo, Math.min(hi, center));
+
+        const phase = Math.random() * Math.PI * 2;
+        const gPhase = Math.random() * Math.PI * 2;
+        const gap = gapAmp ? Math.round(k.gap + Math.sin(gPhase) * gapAmp) : k.gap;
+        const baseTop = Math.round(center - k.gap / 2);
+        pipes.push({
+          kind: k.id,
+          center,
+          baseTop,
+          amp,
+          phase,
+          freq: k.freq ? randIn(k.freq) : 0,
+          gapBase: k.gap,
+          gapAmp,
+          gPhase,
+          gFreq: k.gFreq ? randIn(k.gFreq) : 0,
+          vMul: k.vMul || 1,
+          x: VIRTUAL_W + 12,
+          topH: Math.round(center + (amp ? Math.sin(phase) * amp : 0) - gap / 2),
+          gap,
+          scored: false
+        });
+      }
+
       function spawnPipe() {
+        if (getCurrentMode().random) { spawnRandomPipe(); return; }
         const gap = getCurrentMode().gap;
         const maxTop = GROUND_Y - gap - 54;
         // MOVING mode: the gap swings up and down around baseTop
@@ -4146,17 +4231,23 @@
         updateTrail(dt, mode.speedMul);
 
         pipeSpawnDist += worldSpeed * dt;
-        if (pipeSpawnDist >= mode.spacing) {
-          pipeSpawnDist -= mode.spacing;
+        const spacing = (mode.random && randNextSpacing) ? randNextSpacing : mode.spacing;
+        if (pipeSpawnDist >= spacing) {
+          pipeSpawnDist -= spacing;
           spawnPipe();
         }
 
         for (let i = pipes.length - 1; i >= 0; i--) {
           const p = pipes[i];
-          p.x -= worldSpeed * dt;
+          p.x -= worldSpeed * (p.vMul || 1) * dt;
           if (p.amp) {
             p.phase += p.freq * dt;
             p.topH = Math.round(p.baseTop + Math.sin(p.phase) * p.amp);
+          }
+          if (p.gapAmp) {   // RANDOM 'breath' pipe: the gap opens and closes around its centre
+            p.gPhase += p.gFreq * dt;
+            p.gap = Math.round(p.gapBase + Math.sin(p.gPhase) * p.gapAmp);
+            p.topH = Math.round(p.center + (p.amp ? Math.sin(p.phase) * p.amp : 0) - p.gap / 2);
           }
 
           if (!p.scored && p.x + PIPE_W / 2 < bird.x) {
@@ -8407,8 +8498,9 @@
         { id: 'green', name: 'GREEN', color: '#4CAF3A' },
         { id: 'blue',  name: 'BLUE',  color: '#2F7FD6' }
       ];
-      const RECORD_MODES = ['easy', 'normal', 'hard'];
+      const RECORD_MODES = ['moving', 'random', 'easy', 'normal', 'hard'];
       const WORLD_CATS = [
+        { id: 'moving', name: 'MOVING' }, { id: 'random', name: 'RANDOM' },
         { id: 'easy', name: 'EASY' },
         { id: 'normal', name: 'NORMAL' }, { id: 'hard', name: 'HARD' }
       ];
@@ -8421,7 +8513,7 @@
       };
 
       const PROFILE_UI = {
-        panel:     { x: 24,  y: 44,  w: 240, h: 292 },
+        panel:     { x: 24,  y: 44,  w: 240, h: 348 },
         nickField: { x: 108, y: 68,  w: 144, h: 24 },
         charPrev:  { x: 34,  y: 142, w: 28,  h: 20 },
         charNext:  { x: 226, y: 142, w: 28,  h: 20 },
@@ -8433,7 +8525,7 @@
         retry: { x: 94, y: 214, w: 100, h: 30 },
         back:  { x: 74, y: 428, w: 140, h: 40 }
       };
-      const catRect = (i) => ({ x: 24 + i * 82, y: 44, w: 76, h: 22 });
+      const catRect = (i) => ({ x: 22 + i * 49, y: 44, w: 46, h: 22 });
 
       // ---- Profile (nickname + avatar), stored locally ----
       function cleanNick(s) {
@@ -8474,14 +8566,17 @@
       }
       // World record of a mode: only runs at 1.0X speed without extra lives count.
       // On the first launch of this version it is seeded from the existing local record.
+      let seededNewRecords = false;
       RECORD_MODES.forEach((id) => {
         if (Storage.getInt(PF_KEYS.WBEST + id, -1, 0) < 0) {
-          Storage.set(PF_KEYS.WBEST + id, loadBestOf(MODES.find((m) => m.id === id)));
+          const v = loadBestOf(MODES.find((m) => m.id === id));
+          Storage.set(PF_KEYS.WBEST + id, v);
+          if (v > 0) seededNewRecords = true;
         }
       });
       function getWorldBest(id) { return Storage.getInt(PF_KEYS.WBEST + id, 0, 0); }
 
-      let profileBests = { easy: 0, normal: 0, hard: 0 };
+      let profileBests = { moving: 0, random: 0, easy: 0, normal: 0, hard: 0 };
       function refreshProfileBests() {
         RECORD_MODES.forEach((id) => { profileBests[id] = loadBestOf(MODES.find((m) => m.id === id)); });
       }
@@ -8499,6 +8594,7 @@
       // ---- Server API ----
       let pendingSync = Storage.getBool(PF_KEYS.PENDING, true);
       function setPending(v) { pendingSync = v; Storage.set(PF_KEYS.PENDING, v); }
+      if (seededNewRecords) setPending(true); // existing MOVING record gets sent to the server once
 
       function apiFetch(path, opts) {
         const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
